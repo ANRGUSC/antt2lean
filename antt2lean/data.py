@@ -61,7 +61,7 @@ def declaration(item, renderer):
             context += (ident(field),)
         return "\n".join(lines)
     lines = [f"inductive {head} : {renderer.term(formation,context)} where"]
-    renderer.known.add(item.name)
+    renderer.local_data.add(item.name)
     for _ in range(r.u32()):
         ctor, sort, dims = r.string(), r.u32(), r.u32()
         if dims or sort:

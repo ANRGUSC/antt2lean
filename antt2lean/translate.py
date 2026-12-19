@@ -1,4 +1,5 @@
 """A set-level interpretation of resolved AnTT declarations in Lean."""
+import re
 
 from .data import declaration, split
 from .check import Candidate, screen
@@ -121,6 +122,64 @@ register(
 )
 
 
+register("Prim", {"⊥": "False", "¬◌": "(¬ {0})", "Unit": "Unit"})
+register("Prim.Native.Nat", {"Ordering": "Ordering", "compare": "(compare {0} {1})"})
+register(
+    "native.Compare",
+    {
+        "is_eq": "({0} == Ordering.eq)",
+        "is_le": "({0} != Ordering.gt)",
+        "is_lt": "({0} == Ordering.lt)",
+    },
+)
+register("native.Bridge", {"to_ℕ": "(id (α := Nat))", "from_ℕ": "(id (α := Nat))"})
+register("native.Bits", {"test_bit": "Nat.testBit"})
+register("native.Gcd", {"gcd": "Nat.gcd"})
+register("std.List.Membership", {"Mem": "({1} ∈ {2})", "Subset": "({1} ⊆ {2})"})
+register("std.List.Permutation", {"Perm": "(@List.Perm {0} {1} {2})"})
+register(
+    LIST,
+    {
+        "Sublist": "(@List.Sublist {0} {1} {2})",
+        "get_elem": "(({1})[{2}]'{3})",
+        "reverse_aux": "(@List.reverseAux {0} {1} {2})",
+        "filter_map": "(@List.filterMap {0} {1} {2} {3})",
+    },
+)
+register(
+    "std.List",
+    {
+        "range": "List.range",
+        "range'": "List.range'",
+        "IsPrefix": "(@List.IsPrefix {0} {1} {2})",
+        "IsSuffix": "(@List.IsSuffix {0} {1} {2})",
+        "of_fn": "(@List.ofFn {0} {1} {2})",
+        "get_last": "(@List.getLast {0} {1} {2})",
+    },
+)
+register(
+    OPTION,
+    {
+        "map": "(@Option.map {0} {1} {2} {3})",
+        "Mem": "({1} ∈ {2})",
+        "IsSome": "(Option.isSome {1} = true)",
+        "IsNone": "(Option.isNone {1} = true)",
+    },
+)
+for mod in ("std.List", "native.List"):
+    register(
+        mod,
+        {
+            "get_or": "(@List.getD {0} {1} {2} {3})",
+            "get_elem?": "(({1})[{2}]?)",
+            "set": "(@List.set {0} {1} {2} {3})",
+            "replicate": "(@List.replicate {0} {1} {2})",
+            "drop": "(@List.drop {0} {1} {2})",
+            "take": "(@List.take {0} {1} {2})",
+        },
+    )
+
+
 def level(v):
     k, params = v
     parts = [f"(u{i} + {n})" if n else f"u{i}" for i, n in params]
@@ -141,6 +200,17 @@ def isprop(t):
 
 
 PROPS = {
+    "Prim.⊥",
+    "Prim.¬◌",
+    "std.List.Membership.Mem",
+    "std.List.Membership.Subset",
+    "std.List.Permutation.Perm",
+    "std.List.Defs.Sublist",
+    "std.List.IsPrefix",
+    "std.List.IsSuffix",
+    "std.Option.Mem",
+    "std.Option.IsSome",
+    "std.Option.IsNone",
     PATH + ".◌≡◌",
     PATH + ".Path",
     LOGIC + ".◌≢◌",
@@ -155,6 +225,7 @@ PROPS = {
 class Renderer:
     def __init__(self, known=()):
         self.known = set(known)
+        self.local_data = set()
         self.budget = 15000
 
     def predicate_type(self, sig, ctx=()):
@@ -212,9 +283,11 @@ class Renderer:
             f = "(" + " ∧ ".join(fields) + ")"
         elif h.tag in (2, 13, 16):
             name = h.value
-            if name in OPS:
+            if name in self.local_data:
+                f = ident(name)
+            elif name in OPS:
                 fmt = OPS[name]
-                arity = fmt.count("{")
+                arity = 1 + max(map(int, re.findall(r"{([0-9]+)}", fmt)), default=-1)
                 if len(args) < arity:
                     raise Unsupported("partial application of " + name)
                 f = fmt.format(*(emit(a) for a in args[:arity]))
@@ -257,15 +330,39 @@ class Renderer:
 
 def theorem_proof(name, ty, sig):
     # Hints are guesses. Lean checks the complete type for every suggestion.
-    short = name.rsplit(".", 1)[-1].replace("-", "_").replace("suc", "succ")
+    short = name.rsplit(".", 1)[-1].replace("-", "_")
+    for src, dst in [
+        ("bit_and", "and"),
+        ("bit_or", "or"),
+        ("bit_xor", "xor"),
+        ("test_bit", "testBit"),
+        ("shift_left", "shiftLeft"),
+        ("shift_right", "shiftRight"),
+        ("get_elem", "getElem"),
+        ("get_or", "getD"),
+        ("get_last", "getLast"),
+        ("of_fn", "ofFn"),
+        ("suc_", "succ_"),
+    ]:
+        short = short.replace(src, dst)
+    if short.endswith("_suc"):
+        short += "c"
+    ns = next((s for s in ("Bool", "List", "Option") if "." + s + "." in name), "Nat")
     options = ["rfl", "(intros; rfl)"]
-    if short.isascii() and short.replace("_", "").isalnum() and short[0].isalpha():
-        ns = "List" if ".List." in name else "Bool" if ".Bool." in name else "Nat"
-        options.append(f"exact @{ns}.{short}")
+    if (
+        short.isascii()
+        and short.replace("_", "").replace("?", "").replace("'", "").isalnum()
+        and short[0].isalpha()
+    ):
+        options += [
+            f"exact @{ns}.{short}",
+            f"(intros; apply {ns}.{short} <;> assumption)",
+        ]
     options.extend(
         [
             "(intros; omega)",
             "(intros; simp_all)",
+            "(intros; simp_all <;> omega)",
             "(intros; simp_all [Nat.add_comm, Nat.mul_comm, Nat.add_assoc, Nat.mul_assoc, Nat.left_distrib, Nat.right_distrib])",
             "(intros; solve | constructor <;> intros <;> omega)",
         ]
@@ -308,11 +405,16 @@ def translate(e, names, lean="lean", timeout=180):
             if item.form == "antt symbol iface":
                 raise Unsupported("not an ordinary definition")
             sig = item.signature()
+            unseal = 0
             original = item
             if item.form == "antt sealed iface":
                 if sig.tag != 38 or len(sig.args) != 3:
                     raise Unsupported("unexpected seal")
                 sig, guard, body = sig.args
+                body, conditions = body.spine()
+                if any(c.tag != 30 or c.args for c in conditions):
+                    raise Unsupported("unexpected side condition")
+                unseal = len(conditions)
                 if (
                     guard.tag != 53
                     or body.tag != 2
@@ -321,13 +423,27 @@ def translate(e, names, lean="lean", timeout=180):
                 ):
                     raise Unsupported("unrecognized unfolding reference")
                 item = e.items[body.value]
+                unfolding = item.signature()
+                for _ in conditions:
+                    if unfolding.tag != 6 or unfolding.args[0].tag != 29:
+                        raise Unsupported("missing unfolding guard")
+                    unfolding = unfolding.args[1]
                 if (
                     item.form != "antt def iface"
                     or item.arity != original.arity
-                    or item.signature() != sig
+                    or unfolding != sig
                 ):
                     raise Unsupported("unfolding type mismatch")
                 result["unfolding"] = item.digests()
+
+            def read_body():
+                t = item.body()
+                for _ in range(unseal):
+                    if t.tag != 34 or len(t.args) != 2:
+                        raise Unsupported("unexpected guarded body")
+                    t = t.args[1]
+                return t
+
             r = Renderer(known)
             ty = r.term(sig)
             lname = ident(name)
@@ -341,7 +457,7 @@ def translate(e, names, lean="lean", timeout=180):
                 val, kind = proof, "reproved"
                 if item.form == "antt def iface":
                     try:
-                        val = r.term(item.body())
+                        val = r.term(read_body())
                         kind = "proof_term"
                         fallback[lname] = Candidate(
                             lname, f"theorem {decl} : {ty} := {proof}", "reproved"
@@ -352,7 +468,7 @@ def translate(e, names, lean="lean", timeout=180):
             else:
                 if item.form != "antt def iface":
                     raise Unsupported("opaque body")
-                body = item.body()
+                body = read_body()
                 t, u = sig, body
                 while t.tag == 6 and u.tag == 7:
                     t, u = t.args[1], u.args[0]
