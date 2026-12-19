@@ -1,0 +1,342 @@
+"""A set-level interpretation of resolved AnTT declarations in Lean."""
+
+from .data import declaration
+from .check import Candidate, screen
+
+
+class Unsupported(ValueError):
+    pass
+
+
+def ident(name):
+    # Injective, independent of import order. No source tokens are copied to Lean.
+    return "d" + "".join(
+        c if c.isascii() and c.isalnum() else f"_{ord(c):x}_" for c in name
+    )
+
+
+def app(f, *xs):
+    return f if not xs else "(" + " ".join([f, *xs]) + ")"
+
+
+NATS = ("Prim.Native.Nat", "std.Nat")
+BOOL = "std.Bool"
+LIST = "std.List.Defs"
+OPTION = "std.Option"
+PATH = "std.Path"
+LOGIC = "std.Logic"
+NATIVE = "native.Bool"
+OPS = {}
+
+
+def register(mod, entries):
+    for op, fmt in entries.items():
+        OPS[mod + "." + op] = fmt
+
+
+for m in NATS:
+    register(
+        m,
+        {
+            "ℕ": "Nat",
+            "zero": "(0 : Nat)",
+            "one": "(1 : Nat)",
+            "two": "(2 : Nat)",
+            "three": "(3 : Nat)",
+            "suc": "Nat.succ",
+            "pred": "Nat.pred",
+            "min": "Nat.min",
+            "max": "Nat.max",
+            "Fin": "Fin",
+            "bit_and": "Nat.land",
+            "bit_or": "Nat.lor",
+            "bit_xor": "Nat.xor",
+            "shift_left": "Nat.shiftLeft",
+            "shift_right": "Nat.shiftRight",
+            "log2": "Nat.log2",
+        },
+    )
+    for op in ("+", "-", "*", "/", "%", "^", "≤", "<", "∣"):
+        register(m, {"◌" + op + "◌": "({0} " + op + " {1})"})
+register(
+    PATH,
+    {
+        "◌≡◌": "(@Eq {0} {1} {2})",
+        "Path": "(@Eq {0} {1} {2})",
+        "refl": "(@Eq.refl {0} {1})",
+        "sym": "(@Eq.symm {0} {1} {2} {3})",
+        "◌∙◌": "(@Eq.trans {0} {1} {2} {3} {4} {5})",
+        "ap": "(@congrArg {0} {1} {3} {4} {2} {5})",
+    },
+)
+register(
+    LOGIC, {"◌↔◌": "({0} ↔ {1})", "◌≢◌": "(¬ @Eq {0} {1} {2})", "◌∨₁◌": "({0} ∨ {1})"}
+)
+register(
+    BOOL,
+    {
+        "Bool": "Bool",
+        "not": "Bool.not",
+        "true": "true",
+        "false": "false",
+        "cond": "(@cond {0} {1} {2} {3})",
+        "◌&&◌": "Bool.and",
+        "◌||◌": "Bool.or",
+        "beq": "({0} == {1})",
+        "xor": "Bool.xor",
+        "So": "({0} = true)",
+        "le": "({0} ≤ {1})",
+        "lt": "({0} < {1})",
+        "to_nat": "Bool.toNat",
+    },
+)
+register(
+    NATIVE,
+    {
+        "eqb": "({0} == {1})",
+        "leb": "(decide ({0} ≤ {1}))",
+        "ltb": "(decide ({0} < {1}))",
+    },
+)
+register(
+    LIST,
+    {
+        "List": "List",
+        "length": "(@List.length {0} {1})",
+        "◌++◌": "(@List.append {0} {1} {2})",
+        "map": "(@List.map {0} {1} {2} {3})",
+        "reverse": "(@List.reverse {0} {1})",
+        "replicate": "(@List.replicate {0} {1} {2})",
+        "foldr": "(@List.foldr {0} {1} {2} {3} {4})",
+    },
+)
+register(OPTION, {"Option": "Option", "get_or": "(@Option.getD {0} {1} {2})"})
+register(
+    "native.List",
+    {
+        "length": "(@List.length {0} {1})",
+        "take": "(@List.take {0} {1} {2})",
+        "drop": "(@List.drop {0} {1} {2})",
+    },
+)
+
+
+def level(v):
+    k, params = v
+    parts = [f"(u{i} + {n})" if n else f"u{i}" for i, n in params]
+    if not parts or k > max(n for _, n in params):
+        parts.append(str(k))
+    return parts[0] if len(parts) == 1 else "(max " + " ".join(parts) + ")"
+
+
+def isprop(t):
+    h, args = t.spine()
+    if h.tag == 6:
+        return isprop(h.args[1])
+    if h.tag == 9:
+        return bool(h.args) and all(isprop(a) for a in h.args)
+    if h.tag in (2, 13):
+        return h.value in PROPS
+    return False
+
+
+PROPS = {
+    PATH + ".◌≡◌",
+    PATH + ".Path",
+    LOGIC + ".◌≢◌",
+    LOGIC + ".◌↔◌",
+    LOGIC + ".◌∨₁◌",
+    BOOL + ".So",
+    BOOL + ".le",
+    BOOL + ".lt",
+} | {m + ".◌" + op + "◌" for m in NATS for op in ("≤", "<", "∣")}
+
+
+class Renderer:
+    def __init__(self, known=()):
+        self.known = set(known)
+        self.budget = 15000
+
+    def term(self, t, ctx=()):
+        self.budget -= 1
+        if self.budget < 0:
+            raise Unsupported("expansion limit")
+        h, args = t.spine()
+
+        def emit(a):
+            return self.term(a, ctx)
+
+        def at(a, name):
+            return self.term(a, ctx + (name,))
+
+        x = f"x{len(ctx)}"
+        if h.tag == 1:
+            if h.value >= len(ctx) or ctx[-1 - h.value] is None:
+                raise Unsupported("unsupported dependent field")
+            f = ctx[-1 - h.value]
+        elif h.tag == 5:
+            f = "(Type " + level(h.value) + ")"
+        elif h.tag == 6:
+            a, b = h.args
+            f = f"(∀ ({x} : {emit(a)}), {at(b,x)})"
+        elif h.tag == 7:
+            f = f"(fun {x} => {at(h.args[0],x)})"
+        elif h.tag == 3:
+            a, b, c = h.args
+            f = f"(let {x} : {emit(a)} := {emit(b)}; {at(c,x)})"
+        elif h.tag == 4:
+            a, b = h.args
+            f = f"({emit(b)} : {emit(a)})"
+        elif h.tag == 52:
+            ext, payload = h.value
+            if ext != "nat" or len(payload) > 256 or payload.endswith(b"\x00"):
+                raise Unsupported("unsupported literal")
+            f = f"({int.from_bytes(payload,'little')} : Nat)"
+        elif h.tag == 9 and h.value == ("fst", "snd") and not isprop(h):
+            f = f"(Prod {emit(h.args[0])} {at(h.args[1],None)})"
+        elif h.tag == 10 and h.value == ("fst", "snd"):
+            f = f"({emit(h.args[0])}, {emit(h.args[1])})"
+        elif h.tag == 11 and h.value in ("fst", "snd"):
+            f = f"({emit(h.args[0])}).{1 if h.value=='fst' else 2}"
+        elif h.tag == 9 and isprop(h):
+            fields = [self.term(a, ctx + (None,) * i) for i, a in enumerate(h.args)]
+            f = "(" + " ∧ ".join(fields) + ")"
+        elif h.tag in (2, 13, 16):
+            name = h.value
+            if name in OPS:
+                fmt = OPS[name]
+                arity = fmt.count("{")
+                if len(args) < arity:
+                    raise Unsupported("partial application of " + name)
+                f = fmt.format(*(emit(a) for a in args[:arity]))
+                args = args[arity:]
+            elif name in self.known:
+                f = ident(name)
+            else:
+                raise Unsupported("unmapped " + name)
+        elif h.tag == 15:
+            family, ctor = h.value
+            if family in self.known and family not in OPS:
+                return app(
+                    ident(family) + "." + ident(ctor), *(emit(a) for a in h.args + args)
+                )
+            ctor = ctor.split(".")[-1]
+            if family in {m + ".ℕ" for m in NATS} and ctor in ("zero", "suc"):
+                f = "Nat.zero" if ctor == "zero" else "Nat.succ"
+            elif family == BOOL + ".Bool" and ctor in ("true", "false"):
+                f = ctor
+            elif family == OPTION + ".Option" and ctor in ("none", "some"):
+                f = ctor
+            elif family == LIST + ".List" and ctor in ("[]", "◌∷◌"):
+                f = "List.nil" if ctor == "[]" else "List.cons"
+            else:
+                raise Unsupported("constructor " + str(h.value))
+            args = h.args + args
+        elif h.tag == 14:
+            f = {
+                BOOL + ".Bool": "@Bool.rec",
+                LIST + ".List": "@List.rec",
+                OPTION + ".Option": "@Option.rec",
+                **{m + ".ℕ": "@Nat.rec" for m in NATS},
+            }.get(h.value)
+            if not f:
+                raise Unsupported("eliminator " + h.value)
+        else:
+            raise Unsupported("unsupported core tag " + str(h.tag))
+        return app(f, *(emit(a) for a in args))
+
+
+def theorem_proof(name, ty):
+    # Hints are guesses. Lean checks the complete type for every suggestion.
+    short = name.rsplit(".", 1)[-1].replace("-", "_").replace("suc", "succ")
+    options = ["rfl", "(intros; rfl)"]
+    if short.isascii() and short.replace("_", "").isalnum() and short[0].isalpha():
+        ns = "List" if ".List." in name else "Bool" if ".Bool." in name else "Nat"
+        options.append(f"exact @{ns}.{short}")
+    options.extend(
+        [
+            "(intros; omega)",
+            "(intros; simp_all)",
+            "(intros; simp_all [Nat.add_comm, Nat.mul_comm, Nat.add_assoc, Nat.mul_assoc, Nat.left_distrib, Nat.right_distrib])",
+            "(intros; solve | constructor <;> intros <;> omega)",
+        ]
+    )
+    if "Bool" in ty:
+        options.append("(intros; repeat' (first | (next b => cases b) | decide))")
+    return "by\n  first\n" + "".join("  | (solve | " + p + ")\n" for p in options)
+
+
+def translate(e, names, lean="lean", timeout=180):
+    rows = []
+    results = []
+    known = set()
+    for name in names:
+        item = e.items[name]
+        result = dict(name=name, digests=item.digests(), status="unsupported")
+        results.append(result)
+        try:
+            if e.assumptions[name]:
+                raise Unsupported(
+                    "depends on assumptions: " + str(sorted(e.assumptions[name]))
+                )
+            if item.kind in (2, 3):
+                lname = ident(name)
+                kind = "inductive" if item.kind == 2 else "structure"
+                code = declaration(item, Renderer(known))
+                rows.append(Candidate(lname, code, kind))
+                result.update(lean=lname, status=kind)
+                known.add(name)
+                continue
+            if item.form == "antt symbol iface":
+                raise Unsupported("not an ordinary definition")
+            sig = item.signature()
+            r = Renderer(known)
+            ty = r.term(sig)
+            lname = ident(name)
+            decl = lname
+            if item.arity:
+                decl += ".{" + ",".join(f"u{i}" for i in range(item.arity)) + "}"
+            result["lean"] = lname
+            result["type"] = ty
+            if isprop(sig):
+                val = theorem_proof(name, ty)
+                kind = "reproved"
+                command = "theorem"
+            else:
+                if item.form != "antt def iface":
+                    raise Unsupported("opaque body")
+                body = item.body()
+                t, u = sig, body
+                while t.tag == 6 and u.tag == 7:
+                    t, u = t.args[1], u.args[0]
+                if t.tag == 5 and isprop(u):
+                    ty = ty.replace(
+                        "(Type 0)" + ")" * count_binders(sig),
+                        "Prop" + ")" * count_binders(sig),
+                    )
+                    result["type"] = ty
+                val = r.term(body)
+                kind = "definition"
+                command = "def"
+            rows.append(Candidate(lname, f"{command} {decl} : {ty} := {val}", kind))
+            known.add(name)
+            result["status"] = kind
+        except (Unsupported, RecursionError) as ex:
+            result["reason"] = str(ex)
+    source, deps, fail = screen(rows, lean, timeout)
+    for result in results:
+        if result["status"] != "unsupported":
+            n = result["lean"]
+            if n in fail:
+                result.update(status="lean_failed", reason=fail[n])
+            else:
+                result["axioms"] = deps["Antt." + n]
+    return source, results
+
+
+def count_binders(t):
+    n = 0
+    while t.tag == 6:
+        n += 1
+        t = t.args[1]
+    return n

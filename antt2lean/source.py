@@ -1,0 +1,75 @@
+"""Create fresh checked exports without relying on a pre-existing cache."""
+
+import os
+from pathlib import Path
+import json
+import subprocess
+from tempfile import TemporaryDirectory
+from .export import Export
+
+
+def run(cmd, **kwargs):
+    p = subprocess.run(
+        [str(x) for x in cmd], text=True, capture_output=True, timeout=600, **kwargs
+    )
+    if p.returncode:
+        raise RuntimeError(
+            f"{cmd[0]} exited {p.returncode}\n" + (p.stdout + p.stderr)[-2500:]
+        )
+
+
+def library(src, exporter="antt-export", natives=False):
+    """Elaborate a complete library. src is its source root."""
+    with TemporaryDirectory() as tmp:
+        out = Path(tmp) / "items.bin"
+        run(
+            [
+                exporter,
+                *(["--natives"] if natives else []),
+                "-o",
+                out,
+                Path(src).resolve(),
+            ]
+        )
+        return Export.read(out)
+
+
+def module(text, root, *, both=False, name="sample"):
+    """Elaborate one self-contained AnTT module against std and native."""
+    root = Path(root).resolve()
+    tools = root / "target" / "release"
+    with TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        (d / "src").mkdir()
+        (d / "src/Lib.antt").write_text(text)
+        (d / "antt-project.json").write_text(
+            json.dumps(
+                {
+                    "name": name,
+                    "mounts": {
+                        "std": str(root / "lib"),
+                        "native": str(root / "lib/native"),
+                    },
+                    "native-extensions": ["nat"],
+                }
+            )
+        )
+        if both:
+            cache = d / "cache"
+            run(
+                [tools / "antt", "check", "-j", "2", "src"],
+                cwd=d,
+                env={**os.environ, "ANTT_CACHE_DIR": str(cache)},
+            )
+            run(
+                [
+                    tools / "antt-core",
+                    "--kernel",
+                    "both",
+                    "--allow-native-ext",
+                    "nat",
+                    cache,
+                ],
+                cwd=d,
+            )
+        return library(d / "src", tools / "antt-export", True)

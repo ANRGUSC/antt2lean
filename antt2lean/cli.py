@@ -1,0 +1,124 @@
+"""Command line for library exports, stand-alone modules and coverage sweeps."""
+
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+from .export import Export
+from .source import library, module
+from .translate import translate
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="antt2lean", description=__doc__)
+    p.add_argument(
+        "input",
+        type=Path,
+        help="AnTT source root, .antt module, or stored items 2 export",
+    )
+    p.add_argument(
+        "--root",
+        default=os.environ.get("ANTT_ROOT"),
+        type=Path,
+        help="upstream antt directory",
+    )
+    p.add_argument(
+        "--both",
+        action="store_true",
+        help="also recheck single-file project with both AnTT kernels",
+    )
+    p.add_argument(
+        "--natives",
+        action="store_true",
+        help="enable a library's declared native extensions",
+    )
+    p.add_argument(
+        "--list",
+        action="store_true",
+        help="list matching declarations without translating",
+    )
+    p.add_argument(
+        "--prefix",
+        action="append",
+        default=[],
+        help="select a fully qualified prefix (repeatable)",
+    )
+    p.add_argument(
+        "--name",
+        action="append",
+        default=[],
+        help="select an exact kernel name (repeatable)",
+    )
+    p.add_argument("--out", type=Path, default=Path("build"))
+    p.add_argument(
+        "--partial",
+        action="store_true",
+        help="allow an accepted subset, with failures in report.json",
+    )
+    p.add_argument(
+        "--timeout", type=int, default=180, help="seconds per Lean invocation"
+    )
+    p.add_argument("--lean", default="lean")
+    args = p.parse_args(argv)
+    try:
+        if args.input.suffix == ".antt":
+            if not args.root:
+                p.error("provide --root or ANTT_ROOT")
+            e = module(args.input.read_text(), args.root, both=args.both)
+            if not args.prefix and not args.name:
+                args.prefix = ["sample."]
+        else:
+            if args.both:
+                p.error("--both needs a single .antt module")
+            if args.input.is_dir():
+                exe = (
+                    args.root / "target/release/antt-export"
+                    if args.root
+                    else "antt-export"
+                )
+                e = library(args.input, exe, args.natives)
+            else:
+                e = Export.read(args.input)
+        if not args.list and not (args.prefix or args.name):
+            p.error("select at least one --prefix or --name")
+        missing = set(args.name) - e.items.keys()
+        if missing:
+            p.error("unknown names " + str(sorted(missing)))
+        names = [
+            n
+            for n in e.items
+            if n in args.name
+            or (
+                "@" not in n
+                and (n.startswith(tuple(args.prefix)) or not (args.prefix or args.name))
+            )
+        ]
+        if not names:
+            p.error("selection was empty")
+        if args.list:
+            print(*names, sep="\n")
+            return 0
+        source, rows = translate(e, names, lean=args.lean, timeout=args.timeout)
+        counts = Counter(r["status"] for r in rows)
+        report = dict(
+            export_sha256=e.digest,
+            build=e.build,
+            both=args.both,
+            counts=counts,
+            items=rows,
+        )
+        args.out.mkdir(parents=True, exist_ok=True)
+        (args.out / "Translated.lean").write_text(source)
+        (args.out / "report.json").write_text(
+            json.dumps(report, indent=2, ensure_ascii=False) + "\n"
+        )
+        print(json.dumps(counts, sort_keys=True))
+        refused = counts["unsupported"] + counts["lean_failed"]
+        return 2 if refused and (not args.partial or refused == len(names)) else 0
+    except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as ex:
+        print(f"antt2lean: {ex}", file=sys.stderr)
+        return 1
