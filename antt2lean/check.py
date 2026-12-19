@@ -13,6 +13,16 @@ set_option autoImplicit false
 set_option maxHeartbeats 250000
 set_option linter.unusedVariables false
 namespace Antt
+universe u v
+def listRec {A : Type u} {m : List A → Sort v} (z : m []) (s : ∀ a l, m l → m (a :: l)) : (l : List A) → m l
+ | [] => z
+ | a :: l => s a l (listRec z s l)
+def optRec {A : Type u} {m : Option A → Sort v} (z : m none) (s : ∀ a, m (some a)) : (b : Option A) → m b
+ | none => z
+ | some a => s a
+def boolRec {m : Bool → Sort v} (f : m false) (t : m true) : (b : Bool) → m b
+ | false => f
+ | true => t
 """
 
 

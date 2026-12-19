@@ -1,6 +1,6 @@
 """A set-level interpretation of resolved AnTT declarations in Lean."""
 
-from .data import declaration
+from .data import declaration, split
 from .check import Candidate, screen
 
 
@@ -157,6 +157,15 @@ class Renderer:
         self.known = set(known)
         self.budget = 15000
 
+    def predicate_type(self, sig, ctx=()):
+        if sig.tag == 5:
+            return "Prop"
+        if sig.tag != 6:
+            raise Unsupported("non-predicate type")
+        x = f"x{len(ctx)}"
+        a, b = sig.args
+        return f"(∀ ({x} : {self.term(a,ctx)}), {self.predicate_type(b,ctx+(x,))})"
+
     def term(self, t, ctx=()):
         self.budget -= 1
         if self.budget < 0:
@@ -234,9 +243,9 @@ class Renderer:
             args = h.args + args
         elif h.tag == 14:
             f = {
-                BOOL + ".Bool": "@Bool.rec",
-                LIST + ".List": "@List.rec",
-                OPTION + ".Option": "@Option.rec",
+                BOOL + ".Bool": "@boolRec",
+                LIST + ".List": "@listRec",
+                OPTION + ".Option": "@optRec",
                 **{m + ".ℕ": "@Nat.rec" for m in NATS},
             }.get(h.value)
             if not f:
@@ -246,7 +255,7 @@ class Renderer:
         return app(f, *(emit(a) for a in args))
 
 
-def theorem_proof(name, ty):
+def theorem_proof(name, ty, sig):
     # Hints are guesses. Lean checks the complete type for every suggestion.
     short = name.rsplit(".", 1)[-1].replace("-", "_").replace("suc", "succ")
     options = ["rfl", "(intros; rfl)"]
@@ -261,8 +270,16 @@ def theorem_proof(name, ty):
             "(intros; solve | constructor <;> intros <;> omega)",
         ]
     )
-    if "Bool" in ty:
-        options.append("(intros; repeat' (first | (next b => cases b) | decide))")
+    domains, _ = split(sig)
+    bs = [
+        i
+        for i, t in enumerate(domains)
+        if t.tag in (2, 13) and t.value == BOOL + ".Bool"
+    ]
+    if 0 < len(bs) <= 4:
+        intro = "intro " + " ".join(f"v{i}" for i in range(len(domains)))
+        cases = " <;> ".join(f"cases v{i}" for i in bs)
+        options.append("(" + intro + "; " + cases + " <;> simp_all)")
     return "by\n  first\n" + "".join("  | (solve | " + p + ")\n" for p in options)
 
 
@@ -270,6 +287,7 @@ def translate(e, names, lean="lean", timeout=180):
     rows = []
     results = []
     known = set()
+    fallback = {}
     for name in names:
         item = e.items[name]
         result = dict(name=name, digests=item.digests(), status="unsupported")
@@ -290,6 +308,26 @@ def translate(e, names, lean="lean", timeout=180):
             if item.form == "antt symbol iface":
                 raise Unsupported("not an ordinary definition")
             sig = item.signature()
+            original = item
+            if item.form == "antt sealed iface":
+                if sig.tag != 38 or len(sig.args) != 3:
+                    raise Unsupported("unexpected seal")
+                sig, guard, body = sig.args
+                if (
+                    guard.tag != 53
+                    or body.tag != 2
+                    or body.value != name + ".@unfolding"
+                    or body.value not in original.mentions
+                ):
+                    raise Unsupported("unrecognized unfolding reference")
+                item = e.items[body.value]
+                if (
+                    item.form != "antt def iface"
+                    or item.arity != original.arity
+                    or item.signature() != sig
+                ):
+                    raise Unsupported("unfolding type mismatch")
+                result["unfolding"] = item.digests()
             r = Renderer(known)
             ty = r.term(sig)
             lname = ident(name)
@@ -299,8 +337,17 @@ def translate(e, names, lean="lean", timeout=180):
             result["lean"] = lname
             result["type"] = ty
             if isprop(sig):
-                val = theorem_proof(name, ty)
-                kind = "reproved"
+                proof = theorem_proof(name, ty, sig)
+                val, kind = proof, "reproved"
+                if item.form == "antt def iface":
+                    try:
+                        val = r.term(item.body())
+                        kind = "proof_term"
+                        fallback[lname] = Candidate(
+                            lname, f"theorem {decl} : {ty} := {proof}", "reproved"
+                        )
+                    except (Unsupported, RecursionError):
+                        pass
                 command = "theorem"
             else:
                 if item.form != "antt def iface":
@@ -310,10 +357,7 @@ def translate(e, names, lean="lean", timeout=180):
                 while t.tag == 6 and u.tag == 7:
                     t, u = t.args[1], u.args[0]
                 if t.tag == 5 and isprop(u):
-                    ty = ty.replace(
-                        "(Type 0)" + ")" * count_binders(sig),
-                        "Prop" + ")" * count_binders(sig),
-                    )
+                    ty = r.predicate_type(sig)
                     result["type"] = ty
                 val = r.term(body)
                 kind = "definition"
@@ -324,6 +368,13 @@ def translate(e, names, lean="lean", timeout=180):
         except (Unsupported, RecursionError) as ex:
             result["reason"] = str(ex)
     source, deps, fail = screen(rows, lean, timeout)
+    retry = fail.keys() & fallback.keys()
+    if retry:
+        for result in results:
+            if result.get("lean") in retry:
+                result["status"] = "reproved"
+        rows = [fallback[c.name] if c.name in retry else c for c in rows]
+        source, deps, fail = screen(rows, lean, timeout)
     for result in results:
         if result["status"] != "unsupported":
             n = result["lean"]
@@ -332,11 +383,3 @@ def translate(e, names, lean="lean", timeout=180):
             else:
                 result["axioms"] = deps["Antt." + n]
     return source, results
-
-
-def count_binders(t):
-    n = 0
-    while t.tag == 6:
-        n += 1
-        t = t.args[1]
-    return n
