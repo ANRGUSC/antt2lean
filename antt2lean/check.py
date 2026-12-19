@@ -1,0 +1,100 @@
+"""Run Lean on isolated candidates and rebuild the accepted file from scratch."""
+
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import re
+import subprocess
+from tempfile import TemporaryDirectory
+
+ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
+HEADER = """import Std
+set_option autoImplicit false
+set_option maxHeartbeats 250000
+set_option linter.unusedVariables false
+namespace Antt
+"""
+
+
+@dataclass(frozen=True)
+class Candidate:
+    name: str
+    code: str
+    kind: str
+
+    def __post_init__(self):
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", self.name):
+            raise ValueError("invalid Lean identifier")
+
+
+def render(rows):
+    lines = HEADER.splitlines()
+    lookup = {}
+    for c in rows:
+        for line in c.code.splitlines() + [f"#print axioms {c.name}"]:
+            lines.append(line)
+            lookup[len(lines)] = c.name
+    return "\n".join([*lines, "end Antt", ""]), lookup
+
+
+def check_file(path, lean="lean", timeout=180):
+    result = subprocess.run(
+        [lean, "-j2", "--json", str(path)],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+    if result.returncode not in (0, 1):
+        raise RuntimeError(f"Lean exited {result.returncode}: {result.stderr[:500]}")
+    diags = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
+    failed = any(d["severity"] == "error" for d in diags)
+    if failed != bool(result.returncode):
+        raise RuntimeError("unexpected Lean process status: " + result.stderr[:500])
+    return diags
+
+
+def audit(diagnostics):
+    out = {}
+    for d in diagnostics:
+        if d["severity"] != "information":
+            continue
+        msg = d["data"].strip()
+        m = re.fullmatch(
+            r"'([^']+)' (?:does not depend on any axioms|depends on axioms:\s*\[([^\]]*)\])",
+            msg,
+        )
+        if m:
+            out[m[1]] = sorted(x.strip() for x in (m[2] or "").split(",") if x.strip())
+    return out
+
+
+def screen(rows, lean="lean", timeout=180):
+    """An erroneous declaration can poison later declarations. Recheck survivors."""
+    if len({c.name for c in rows}) != len(rows):
+        raise ValueError("duplicate Lean declaration")
+    failed = {}
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp) / "Trial.lean"
+        while True:
+            source, lookup = render(rows)
+            path.write_text(source)
+            ds = check_file(path, lean, timeout)
+            for d in ds:
+                if d["severity"] == "error":
+                    line = d["pos"]["line"]
+                    if line not in lookup:
+                        raise RuntimeError(d["data"])
+                    failed.setdefault(lookup[line], d["data"][:400])
+            deps = audit(ds)
+            for c in rows:
+                name = "Antt." + c.name
+                if name not in deps:
+                    failed.setdefault(c.name, "missing axiom report")
+                elif set(deps[name]) - ALLOWED:
+                    failed.setdefault(
+                        c.name, "unapproved dependency: " + str(deps[name])
+                    )
+            kept = [c for c in rows if c.name not in failed]
+            if len(kept) == len(rows):
+                return source, deps, failed
+            rows = kept
