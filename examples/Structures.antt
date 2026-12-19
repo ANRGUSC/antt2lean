@@ -1,0 +1,47 @@
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌*◌, ◌<◌, ◌≤◌
+from native.Bool use leb
+from std.Bool use Bool, cond, false, true, not
+from std.List use List, [], ◌++◌, ◌∷◌, map, reverse
+from std.Option use Option, none, some
+from std.Path use refl, ◌≡◌
+
+abbrev pub twice : ℕ → ℕ
+twice n = n + n
+
+abbrev pub apply_twice {ℓ} : {A : Type ℓ} → (A → A) → A → A
+apply_twice f x = f (f x)
+
+abbrev pub cap : ℕ → ℕ → ℕ
+cap x k = cond (leb x k) x k
+
+abbrev pub sum : List ℕ → ℕ
+sum [] = 0
+sum (x ∷ xs) = x + sum xs
+
+abbrev pub last_or : ℕ → Option ℕ → ℕ
+last_or d none = d
+last_or d (some x) = x
+
+abbrev pub toggle : Bool → Bool
+toggle true = false
+toggle false = true
+
+abbrev pub triangular : ℕ → ℕ
+triangular zero = 0
+triangular (suc n) = suc n + triangular n
+
+abbrev pub doubles : List ℕ → List ℕ
+doubles xs = map twice xs
+
+abbrev pub bounded : ℕ → ℕ → Type 0
+bounded x k = (x ≤ k) × (x + x ≤ k + k)
+
+pub shift : (x y : ℕ) → x < y → x + 1 ≤ y
+shift x y h = omega
+
+pub involution : (b : Bool) → not (not b) ≡ b
+involution true = refl
+involution false = refl
+
+pub reassociate : (x y z : ℕ) → (x + y) + z ≡ x + (y + z)
+reassociate x y z = omega
