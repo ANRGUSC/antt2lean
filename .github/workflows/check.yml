@@ -54,6 +54,8 @@ jobs:
         run: upstream/antt/target/release/antt-export --natives -o native.bin upstream/antt/lib/native/src
       - name: Measure all exported namespaces
         run: python3 -m bench.census native.bin build/census
+      - name: Check original recursive and dependent examples in both kernels and Lean
+        run: ANTT_ROOT="$PWD/upstream/antt" python3 -m unittest discover -s tests -p test_upstream_advanced.py -v
       - name: Replay upstream independent fixtures
         run: python3 -m bench.upstream upstream/antt build/upstream-fixtures
       - uses: actions/upload-artifact@v4

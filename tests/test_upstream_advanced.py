@@ -1,0 +1,59 @@
+import os
+from pathlib import Path
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+
+from antt2lean.check import check_file
+from antt2lean.export import Export
+from antt2lean.translate import translate
+
+
+ROOT = Path(os.environ["ANTT_ROOT"]) if os.environ.get("ANTT_ROOT") else None
+TOOLS = ROOT / "target/release" if ROOT else None
+
+
+@unittest.skipUnless(
+    TOOLS and (TOOLS / "antt-export").is_file() and shutil.which("lean"),
+    "requires built upstream tools and Lean",
+)
+class UpstreamAdvanced(unittest.TestCase):
+    def replay(self, tmp, fixture):
+        source = ROOT / "fixtures/accept" / (fixture + ".core.antt")
+        args = [TOOLS / "antt-core", "--kernel", "both", source]
+        subprocess.run(args, check=True, capture_output=True, timeout=90)
+        binary = tmp / "case.bin"
+        subprocess.run([TOOLS / "antt-export", "-o", binary, source],
+                       check=True, capture_output=True, timeout=90)
+        e = Export.read(binary)
+        lean, rows = translate(e, list(e.items)[7:])
+        return lean, {result["name"]: result for result in rows}
+
+    def test_original_inductives(self):
+        with TemporaryDirectory() as d:
+            tmp = Path(d)
+            lean, rows = self.replay(tmp, "indexed-families/TreeForest")
+            self.assertEqual(rows["three"]["evaluation"], "kernel_only")
+            self.assertEqual(rows["three"]["status"], "definition")
+            mutual = rows["Tree"]
+            self.assertEqual({r["family"] for r in mutual["eliminators"]}, {"Tree", "Forest"})
+            for rule in mutual["iota_rules"]:
+                self.assertEqual(rule["status"], "proof_term", rule)
+                self.assertEqual(rule["axioms"], [])
+            path = tmp / "Expected.lean"
+            proof = "open Antt\nexample : dthree = " + "d_2115_.dsuc (" * 3 + "d_2115_.dzero" + ")" * 3
+            path.write_text(lean + proof + " := rfl\n")
+            self.assertFalse(any(x["severity"] == "error" for x in check_file(path)))
+            path.write_text(lean + "open Antt\nexample : dthree = d_2115_.dzero := rfl\n")
+            self.assertTrue(any(x["severity"] == "error" for x in check_file(path)))
+            _, interleaved = self.replay(tmp, "signatures/MutualInterleaved")
+            self.assertEqual(interleaved["exIsFalse"]["status"], "definition")
+            self.assertEqual(interleaved["coeT"]["status"], "unsupported")
+
+    def test_original_dependent_record(self):
+        with TemporaryDirectory() as tmp:
+            lean, rows = self.replay(Path(tmp), "signatures/RecordSigma")
+            self.assertEqual(rows["Sigma"]["status"], "structure")
+            for name in ("p", "two'", "eta", "beta"):
+                self.assertEqual(rows[name]["status"], "definition", rows[name])

@@ -16,6 +16,10 @@ def ident(name):
     )
 
 
+def field_ident(name):
+    return {"0": "fst", "1": "snd", "fst": "fst", "snd": "snd"}.get(name, ident(name))
+
+
 def app(f, *xs):
     return f if not xs else "(" + " ".join([f, *xs]) + ")"
 
@@ -310,9 +314,20 @@ class Renderer:
                 raise Unsupported("unsupported literal")
             f = f"({int.from_bytes(payload,'little')} : Nat)"
         elif h.tag == 9 and h.value in (("fst", "snd"), ("0", "1")) and not isprop(h):
-            f = f"(Prod {emit(h.args[0])} {at(h.args[1],None)})"
+            first = emit(h.args[0])
+            try:
+                second = at(h.args[1], None)
+                f = f"(Prod {first} {second})"
+            except Unsupported as err:
+                if str(err) != "unsupported dependent field":
+                    raise
+                f = f"(PSigma (fun ({x} : {first}) => {at(h.args[1], x)}))"
         elif h.tag == 10 and h.value in (("fst", "snd"), ("0", "1")):
-            f = f"({emit(h.args[0])}, {emit(h.args[1])})"
+            # Named fields take precedence even when the nominal declaration
+            # has them in another order. The sole fallback is And, not an
+            # arbitrary anonymous constructor.
+            a, b = map(emit, h.args)
+            f = f"(by first | exact {{ fst := {a}, snd := {b} }} | exact And.intro {a} {b})"
         elif h.tag == 10:
             # A checked named record supplies its field types at the
             # construction site. Lean infers the structure from that expected
@@ -320,11 +335,11 @@ class Renderer:
             # untyped tuple or guess a structure.
             if not h.value or len(set(h.value)) != len(h.value):
                 raise Unsupported("empty or repeated fields in record introduction")
-            fields = [f"{ident(n)} := {emit(a)}" for n, a in zip(h.value, h.args)]
+            fields = [f"{field_ident(n)} := {emit(a)}" for n, a in zip(h.value, h.args)]
             f = "({ " + ", ".join(fields) + " })"
         elif h.tag == 11:
-            projection = {"fst": "1", "snd": "2", "0": "1", "1": "2"}.get(h.value, ident(h.value))
-            f = f"({emit(h.args[0])}).{projection}"
+            target, projection = emit(h.args[0]), field_ident(h.value)
+            f = f"(anttProj%[{projection}]({target}))"
         elif h.tag == 9 and isprop(h):
             fields = [self.term(a, ctx + (None,) * i) for i, a in enumerate(h.args)]
             f = "(" + " ∧ ".join(fields) + ")"
@@ -458,16 +473,23 @@ def translate(e, names, lean="lean", timeout=180):
             if item.kind in (2, 3):
                 lname = ident(name)
                 kind = "inductive" if item.kind == 2 else "structure"
-                code = declaration(item, Renderer(known))
-                data, sep, elim = code.partition("\nnoncomputable def ")
-                rows.append(Candidate(lname, data, kind))
-                if sep:
-                    elim_name = lname + "_elim"
-                    rows.append(Candidate(elim_name, "noncomputable def " + elim, "eliminator"))
-                    result["eliminator"] = elim_name
-                    eliminators.add(name)
-                result.update(lean=lname, status=kind)
-                known.add(name)
+                generated = declaration(item, Renderer(known))
+                rows.append(Candidate(lname, generated.code, kind))
+                records = []
+                for family, elim_name, code in generated.eliminators:
+                    rows.append(Candidate(elim_name, code, "eliminator"))
+                    records.append(dict(family=family, lean=elim_name))
+                    eliminators.add(family)
+                if generated.computations:
+                    result["iota_rules"] = []
+                    for ctor, law, code in generated.computations:
+                        rows.append(Candidate(law, code, "iota_rule"))
+                        result["iota_rules"].append(dict(constructor=ctor, lean=law))
+                if records:
+                    result["eliminators"] = records
+                    result["eliminator"] = records[0]["lean"]
+                result.update(lean=lname, status=kind, families=generated.families)
+                known.update(generated.families)
                 continue
             if item.form == "antt symbol iface":
                 raise Unsupported("not an ordinary definition")
@@ -572,12 +594,21 @@ def translate(e, names, lean="lean", timeout=180):
                 result.update(status="lean_failed", reason=fail[n])
             else:
                 result["axioms"] = deps["Antt." + n]
-            if elim_name := result.get("eliminator"):
-                result["eliminator_status"] = (
-                    "lean_failed" if elim_name in fail else "definition"
-                )
-                if elim_name in fail:
-                    result["eliminator_reason"] = fail[elim_name]
+            for record in result.get("eliminators", ()):
+                el = record["lean"]
+                if el in fail:
+                    record.update(status="lean_failed", reason=fail[el])
                 else:
-                    result["eliminator_axioms"] = deps["Antt." + elim_name]
+                    record.update(status="definition", axioms=deps["Antt." + el])
+            for rule in result.get("iota_rules", ()):
+                name = rule["lean"]
+                if name in fail:
+                    rule.update(status="lean_failed", reason=fail[name])
+                else:
+                    rule.update(status="proof_term", axioms=deps["Antt." + name])
+            if result.get("eliminators"):
+                first = result["eliminators"][0]
+                for key in ("status", "reason", "axioms"):
+                    if key in first:
+                        result["eliminator_" + key] = first[key]
     return source, results

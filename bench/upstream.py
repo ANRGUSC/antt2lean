@@ -18,12 +18,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="the pinned upstream antt directory")
     parser.add_argument("out", type=Path)
+    parser.add_argument("--exporter", type=Path, help="alternative checked core export runner")
     parser.add_argument("--limit", type=int, help="optional development-only prefix limit")
     args = parser.parse_args()
     root = args.root.resolve()
     revision = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
     if revision != PIN:
         parser.error(f"unexpected upstream revision: {revision}")
+    exporter = args.exporter.resolve() if args.exporter else root / "target/release/antt-export"
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     paths = [p for d in FIXTURE_DIRECTORIES
@@ -37,8 +39,11 @@ def main():
             # Do not modify the original inputs or normalize broken examples.
             # Their source-relative names are stable in the export receipt.
             name = str(path.relative_to(root))
-            subprocess.run([root / "target/release/antt-export", "-o", binary, name],
-                           cwd=root, capture_output=True, check=True, timeout=120)
+            proc = subprocess.run([exporter, "-o", binary, name],
+                                  cwd=root, capture_output=True, text=True, timeout=120)
+            if proc.returncode:
+                corpus.append({"fixture": name, "rows": [], "export_failure": proc.stderr[-1200:]})
+                continue
             e = Export.read(binary)
             # The core exporter always installs the fixed seven-item prelude.
             selected = list(e.items)[7:]
@@ -50,7 +55,8 @@ def main():
             })
             (out / f"{i:04d}.lean").write_text(code)
     counts = Counter(row["status"] for r in corpus for row in r["rows"])
-    result = {"upstream": revision, "fixtures": len(paths), "counts": counts, "corpus": corpus}
+    result = {"upstream": revision, "fixtures": len(paths), "counts": counts, "corpus": corpus,
+              "export_failures": sum("export_failure" in r for r in corpus)}
     (out / "upstream.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps({k:v for k,v in result.items() if k != "corpus"}, sort_keys=True))
 

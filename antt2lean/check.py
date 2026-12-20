@@ -9,11 +9,23 @@ from tempfile import TemporaryDirectory
 
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 HEADER = """import Std
+import Lean
 set_option autoImplicit false
 set_option maxHeartbeats 250000
 set_option linter.unusedVariables false
 namespace Antt
 universe u v
+open Lean in
+elab "anttProj%[" f:ident "](" t:term ")" : term => do
+ let expr ← Elab.Term.elabTerm t none
+ let ty ← Meta.whnf (← Meta.inferType expr)
+ let field := f.getId.eraseMacroScopes
+ if ty.isAppOf ``And && field == `fst then
+   Meta.mkAppM ``And.left #[expr]
+ else if ty.isAppOf ``And && field == `snd then
+   Meta.mkAppM ``And.right #[expr]
+ else
+   Meta.mkProjection expr field
 inductive AnttDec (A : Sort u) : Type u where
  | yes : A → AnttDec A
  | no : (A → False) → AnttDec A

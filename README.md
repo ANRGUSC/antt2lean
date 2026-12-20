@@ -23,9 +23,39 @@ records the Lean kernel's axiom audit, rejects unsupported declarations by
 default, and distinguishes source proof terms from proofs rebuilt by Lean.
 Use `--partial` to explicitly accept a checked subset and inspect rejected rows.
 
-Ordinary single-family recursive and indexed inductives can supply a Lean
+Ordinary recursive, indexed and mutually recursive inductives can supply a Lean
 eliminator. Its signature is rendered from the actual exported eliminator
-interface; the adapter reconciles different method argument orders. Lean
-checks the wrapper against that signature. Such wrappers and definitions
+interface; the adapter reconciles different method argument and constructor orders. Lean
+checks the wrapper against that signature and separately replays each exported
+point computation rule. Such wrappers and definitions
 depending on them are kernel-reducible but currently not native-executable.
 This is not an interpretation of higher-inductive constructors or univalence.
+
+## Reproducible evidence and coverage
+
+The source toolchain is pinned to Rattle's upstream AnTT revision
+`3237c1496bb7566637d2bacf51c67d8c984d4e56`; Lean is pinned by
+`lean-toolchain`. Given a built checkout of this AnTT revision:
+
+```sh
+ANTT_ROOT=/path/to/rattle/antt python -m unittest discover -s tests -v
+"$ANTT_ROOT/target/release/antt-export" --natives -o native.bin "$ANTT_ROOT/lib/native/src"
+python -m bench.census native.bin build/native
+python -m bench.upstream "$ANTT_ROOT" build/upstream
+```
+
+The unchanged upstream fixtures include dependent records, ordinary
+single-family and mutually recursive indexed data, higher constructors
+and cubical primitives. The evidence reports source declaration
+outcomes separately from generated eliminators and their beta laws.
+The feature inventory counts occurrences of a core form, not independent
+successes translating that form. A whole-item Lean audit never by itself
+establishes fidelity to AnTT.
+
+Named first-order signed operations on native integers are interpreted
+using Lean integers; the report records these set-level substitutions.
+AnTT's general decidability sum remains a sum with evidence on either
+side, not a Boolean. Native execution of arbitrary translated Lean
+definitions, proof transport through a general model of AnTT, full
+dependent record coverage, general HITs, and univalent computation are
+not established by these checks.
