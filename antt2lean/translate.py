@@ -594,7 +594,8 @@ def translate(e, names, lean="lean", timeout=180, reprove=True):
                 lname = ident(name)
                 kind = "inductive" if item.kind == 2 else "structure"
                 generated = declaration(item, Renderer(known))
-                rows.append(Candidate(lname, generated.code, kind))
+                others = tuple(ident(family) for family in generated.families[1:])
+                rows.append(Candidate(lname, generated.code, kind, others))
                 records = []
                 for family, elim_name, code in generated.eliminators:
                     rows.append(Candidate(elim_name, code, "eliminator"))
@@ -718,6 +719,10 @@ def translate(e, names, lean="lean", timeout=180, reprove=True):
                 result.update(status="lean_failed", reason=fail[n])
             else:
                 result["axioms"] = deps["Antt." + n]
+                if len(result.get("families", ())) > 1:
+                    result["family_axioms"] = {
+                        family: deps["Antt." + ident(family)] for family in result["families"]
+                    }
             for record in result.get("eliminators", ()):
                 el = record["lean"]
                 if el in fail:

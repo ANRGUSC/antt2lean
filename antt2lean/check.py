@@ -104,9 +104,11 @@ class Candidate:
     name: str
     code: str
     kind: str
+    additional_audits: tuple[str, ...] = ()
 
     def __post_init__(self):
-        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", self.name):
+        if not all(re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", n)
+                   for n in (self.name, *self.additional_audits)):
             raise ValueError("invalid Lean identifier")
 
 
@@ -114,7 +116,8 @@ def render(rows):
     lines = HEADER.splitlines()
     lookup = {}
     for c in rows:
-        for line in c.code.splitlines() + [f"#print axioms {c.name}"]:
+        audits = [f"#print axioms {n}" for n in (c.name, *c.additional_audits)]
+        for line in c.code.splitlines() + audits:
             lines.append(line)
             lookup[len(lines)] = c.name
     return "\n".join([*lines, "end Antt", ""]), lookup
@@ -170,13 +173,14 @@ def screen(rows, lean="lean", timeout=180):
                     failed.setdefault(lookup[line], d["data"][:400])
             deps = audit(ds)
             for c in rows:
-                name = "Antt." + c.name
-                if name not in deps:
-                    failed.setdefault(c.name, "missing axiom report")
-                elif set(deps[name]) - ALLOWED:
-                    failed.setdefault(
-                        c.name, "unapproved dependency: " + str(deps[name])
-                    )
+                for declared in (c.name, *c.additional_audits):
+                    name = "Antt." + declared
+                    if name not in deps:
+                        failed.setdefault(c.name, "missing axiom report: " + name)
+                    elif set(deps[name]) - ALLOWED:
+                        failed.setdefault(
+                            c.name, "unapproved dependency of " + name + ": " + str(deps[name])
+                        )
             kept = [c for c in rows if c.name not in failed]
             if len(kept) == len(rows):
                 return source, deps, failed

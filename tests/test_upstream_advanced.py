@@ -37,6 +37,7 @@ class UpstreamAdvanced(unittest.TestCase):
             self.assertEqual(rows["three"]["evaluation"], "kernel_only")
             self.assertEqual(rows["three"]["status"], "definition")
             mutual = rows["Tree"]
+            self.assertEqual(mutual["family_axioms"], {"Tree": [], "Forest": []})
             self.assertEqual({r["family"] for r in mutual["eliminators"]}, {"Tree", "Forest"})
             for rule in mutual["iota_rules"]:
                 self.assertEqual(rule["status"], "proof_term", rule)

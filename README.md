@@ -43,6 +43,8 @@ ANTT_ROOT=/path/to/rattle/antt python -m unittest discover -s tests -v
 "$ANTT_ROOT/target/release/antt-export" --natives -o native.bin "$ANTT_ROOT/lib/native/src"
 python -m bench.census native.bin build/native
 python -m bench.upstream "$ANTT_ROOT" build/upstream
+# Optional broader stress sweep:
+python -m bench.upstream "$ANTT_ROOT" build/upstream-all --all
 ```
 
 The unchanged upstream fixtures include dependent records, ordinary
@@ -65,3 +67,18 @@ side, not a Boolean. Native execution of arbitrary translated Lean
 definitions, proof transport through a general model of AnTT, full
 dependent record coverage, general HITs, and univalent computation are
 not established by these checks.
+
+### Coverage is not one percentage
+
+| Feature family | Evidence exposed by the tool | Deliberate limit |
+| --- | --- | --- |
+| Resolved names, binders, application and universes | Lean elaboration and axiom audit of the emitted declaration | Not a verification of the entire AnTT kernel |
+| Ordinary data, including mutual/indexed recursion | Exported eliminator telescope, point computation laws and each sort's axiom report | Kernel reduction is not native executable code |
+| Named and dependent records | Named-field projections and dependent-pair examples, with beta/eta replay | Not all structural row shapes |
+| Native integer, rational and Unicode operations | Explicit substitutions, closed arithmetic tests, UTF-8 byte-offset tests and original source examples | Library correspondence is not a whole-program theorem |
+| Equality-like paths | Recognized constant-family boundary, pointwise constant abstraction and endpoints | Variable-dimensional paths, coercion/composition, higher constructors and univalence are not implemented generally |
+| Checked source proof bodies | Separate from Lean reproofs; disable synthesis with `--no-reprove` | Named set-level/library interpretations still appear in the ledger |
+
+A full-fidelity treatment of the higher forms needs a cubical interpretation
+or a checked source calculus inside Lean. Merely erasing dimensions or
+assuming a missing axiom would change the claim.

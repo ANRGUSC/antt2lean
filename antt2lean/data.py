@@ -135,8 +135,6 @@ def declaration(item, renderer):
     lines = [line for head, rows in zip(headers, cases) for line in (head, *rows)]
     if ns > 1:
         lines = ["mutual", *("  " + line for line in lines), "end"]
-        for name in families[1:]:
-            lines.append(f"#print axioms {ident(name)}")
 
     # The source type checks each reorder against the generated dependent Lean
     # recursor. Each wrapper is a separate candidate so definitional coverage

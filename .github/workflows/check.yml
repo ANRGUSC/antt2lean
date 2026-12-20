@@ -65,6 +65,17 @@ jobs:
           path: |
             build/census
             build/upstream-fixtures
+      - name: Replay typed native text through a clean wheel install
+        run: |
+          export ELAN_TOOLCHAIN="$(cat lean-toolchain)"
+          upstream/antt/target/release/antt-export --natives -o "$RUNNER_TEMP/native-text.bin" upstream/antt/lib/native-text/src
+          python3 -m pip wheel --disable-pip-version-check --no-deps -w "$RUNNER_TEMP/antt-wheel" .
+          python3 -m venv "$RUNNER_TEMP/antt-venv"
+          "$RUNNER_TEMP/antt-venv/bin/python" -m pip install --no-index --no-deps "$RUNNER_TEMP"/antt-wheel/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/antt-venv/bin/antt2lean" native-text.bin --prefix text.TextExamples. \
+            --with-dependencies --no-reprove --out accepted-text
+          lean accepted-text/Translated.lean
       - name: Check the demonstration with both kernels and Lean
         run: |
           export ANTT_ROOT="$PWD/upstream/antt"
