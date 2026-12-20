@@ -304,8 +304,8 @@ def isprop(t):
         return True
     if h.tag == 6:
         return isprop(h.args[1])
-    if h.tag == 9:
-        return bool(h.args) and all(isprop(a) for a in h.args)
+    if h.tag == 9 and h.value in (("fst", "snd"), ("0", "1")):
+        return all(isprop(a) for a in h.args)
     if h.tag in (2, 13):
         return h.value in PROPS
     return False
@@ -434,20 +434,32 @@ class Renderer:
             a, b = map(emit, h.args)
             f = f"(by first | exact {{ fst := {a}, snd := {b} }} | exact And.intro {a} {b})"
         elif h.tag == 10:
-            # A checked named record supplies its field types at the
-            # construction site. Lean infers the structure from that expected
-            # type and validates both names and terms; do not build an
-            # untyped tuple or guess a structure.
-            if not h.value or len(set(h.value)) != len(h.value):
-                raise Unsupported("empty or repeated fields in record introduction")
-            fields = [f"{field_ident(n)} := {emit(a)}" for n, a in zip(h.value, h.args)]
-            f = "({ " + ", ".join(fields) + " })"
+            if len(set(h.value)) != len(h.value):
+                raise Unsupported("repeated fields in record introduction")
+            if not h.value:
+                f = "(by first | exact {} | exact PUnit.unit)"
+            else:
+                fields = [(n, emit(a)) for n, a in zip(h.value, h.args)]
+                nominal = "({ " + ", ".join(f"{field_ident(n)} := {a}" for n,a in fields) + " })"
+                labelled = ", ".join(f'("{ident(n)}", {a})' for n,a in fields)
+                f = f"(anttRow%[{nominal}; {labelled}])"
         elif h.tag == 11:
             target, projection = emit(h.args[0]), field_ident(h.value)
-            f = f"(anttProj%[{projection}]({target}))"
+            f = f"(anttProj%[{projection},{ident(h.value)}]({target}))"
         elif h.tag == 9 and isprop(h):
             fields = [self.term(a, ctx + (None,) * i) for i, a in enumerate(h.args)]
             f = "(" + " ∧ ".join(fields) + ")"
+        elif h.tag == 9:
+            if len(set(h.value)) != len(h.value):
+                raise Unsupported("repeated names in record type")
+            def row(i):
+                if i == len(h.value):
+                    return "PUnit.{1}"
+                bound = tuple(f"x{len(ctx)+k}" for k in range(i))
+                ty = self.term(h.args[i], ctx + bound)
+                q = f"x{len(ctx)+i}"
+                return f'(RowCell "{ident(h.value[i])}" {ty} (fun {q} => {row(i+1)}))'
+            f = row(0)
         elif h.tag in (2, 13, 16):
             name = h.value
             if name in self.local_data:

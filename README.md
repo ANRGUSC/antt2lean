@@ -76,7 +76,7 @@ not established by these checks.
 | --- | --- | --- |
 | Resolved names, binders, application and universes | Lean elaboration and axiom audit of the emitted declaration | Not a verification of the entire AnTT kernel |
 | Ordinary data, including mutual/indexed recursion | Exported eliminator telescope, point computation laws and each sort's axiom report | Kernel reduction is not native executable code |
-| Named and dependent records | Named-field projections and dependent-pair examples, with beta/eta replay | Not all structural row shapes |
+| Named and dependent records | Label-checked structural rows, nominal records, and dependent-pair beta/eta replay | Flag ill-typed or unsupported field constraints rather than erase them |
 | Native integer, rational and Unicode operations | Explicit substitutions, closed arithmetic tests, UTF-8 byte-offset tests and original source examples | Library correspondence is not a whole-program theorem |
 | Equality-like paths | Recognized constant-family boundary, pointwise constant abstraction and endpoints | Variable-dimensional paths, coercion/composition, higher constructors and univalence are not implemented generally |
 | Checked source proof bodies | Separate from Lean reproofs; disable synthesis with `--no-reprove` | Named set-level/library interpretations still appear in the ledger |

@@ -15,12 +15,54 @@ set_option maxHeartbeats 250000
 set_option linter.unusedVariables false
 namespace Antt
 universe u v
+structure RowCell (label : String) (A : Sort u) (rest : A → Sort v) : Sort (max 1 u v) where
+  value : A
+  next : rest value
+open Lean Elab Term Meta in
+partial def makeRow (ty : Expr) (fields : Array (Name × Syntax)) (seen : List Name := []) : TermElabM Expr := do
+ let t ← whnf ty
+ if t.isAppOfArity ``RowCell 3 then
+   let args := t.getAppArgs
+   let .lit (.strVal label) := args[0]! | throwError "row label is not concrete"
+   let n := Name.mkSimple label
+   let some (_, stx) := fields.find? (fun (name, _) => name == n) | throwError "missing row field {n}"
+   let x ← elabTermEnsuringType stx args[1]!
+   let tail ← makeRow (mkApp args[2]! x) fields (n :: seen)
+   pure <| mkAppN (.const ``RowCell.mk t.getAppFn.constLevels!) (args ++ #[x, tail])
+ else if t.isConstOf ``PUnit && fields.size == seen.length then
+   pure (.const ``PUnit.unit t.constLevels!)
+ else
+   throwError "not an exactly matching structural record"
+syntax "anttRow%[" term ";" term,* "]" : term
+open Lean Elab Term Meta in
+elab_rules : term <= expected
+ | `(anttRow%[$fallback; $fields,*]) => do
+   let t ← whnf expected
+   if t.isAppOfArity ``RowCell 3 then
+     let kv ← fields.getElems.mapM fun field =>
+       match field with
+       | `(($name:str, $x:term)) => pure (Name.mkSimple name.getString, x.raw)
+       | _ => throwError "invalid field syntax"
+     makeRow expected kv
+   else
+     elabTermEnsuringType fallback expected
+open Lean Meta in
+partial def projectRow (expr : Expr) (name : Name) : MetaM Expr := do
+ let ty ← whnf (← inferType expr)
+ if ty.isAppOfArity ``RowCell 3 then
+   let .lit (.strVal label) := ty.getAppArgs[0]! | throwError "row label is not concrete"
+   if name == Name.mkSimple label then mkProjection expr `value
+   else projectRow (← mkProjection expr `next) name
+ else
+   throwError "structural row has no field {name}"
 open Lean in
-elab "anttProj%[" f:ident "](" t:term ")" : term => do
+elab "anttProj%[" f:ident "," raw:ident "](" t:term ")" : term => do
  let expr ← Elab.Term.elabTerm t none
  let ty ← Meta.whnf (← Meta.inferType expr)
  let field := f.getId.eraseMacroScopes
- if ty.isAppOf ``And && field == `fst then
+ if ty.isAppOfArity ``RowCell 3 then
+   projectRow expr raw.getId.eraseMacroScopes
+ else if ty.isAppOf ``And && field == `fst then
    Meta.mkAppM ``And.left #[expr]
  else if ty.isAppOf ``And && field == `snd then
    Meta.mkAppM ``And.right #[expr]

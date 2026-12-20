@@ -70,3 +70,16 @@ class UpstreamAdvanced(unittest.TestCase):
             self.assertEqual(rows["u"]["status"], "unsupported")
             _, rows = self.replay(tmp, "cubical/CoeRecordConstantLineTwin")
             self.assertEqual(rows["coeK"]["status"], "unsupported")
+
+    def test_original_arbitrary_labels_and_wrong_field(self):
+        with TemporaryDirectory() as d:
+            tmp = Path(d)
+            lean, rows = self.replay(tmp, "core/RecordLiteralSecondNameIsAnotherFieldTwin")
+            self.assertEqual(rows["good"]["status"], "definition", rows["good"])
+            self.assertIn('RowCell "df"', lean)
+            self.assertIn('("dg", x3)', lean)
+            wrong = tmp / "WrongField.lean"
+            wrong.write_text(lean.replace('("dg", x3)', '("wrong", x3)'))
+            self.assertTrue(any(x["severity"] == "error" for x in check_file(wrong)))
+            _, projected = self.replay(tmp, "core/InPlacePushedArgumentsThenAnotherProjectionTwin")
+            self.assertEqual(projected["ok"]["status"], "definition")
