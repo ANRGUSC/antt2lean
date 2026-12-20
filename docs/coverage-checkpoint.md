@@ -166,3 +166,15 @@ Lean worker stack. Both original stress fixtures also pass the two AnTT
 checker kernels; no source or theorem was edited. Replay a generated
 large Lean file with `lean -s 32768 Translated.lean` if the default worker
 stack does not suffice.
+
+### Full native rerun after proof recovery
+
+The full census on translator commit
+[`f23e9b5d`](https://github.com/ANRGUSC/antt2lean/commit/f23e9b5dab5c26fe3618ad651a6ce8bc12c028eb)
+completed. All 3,654 names and source declaration digests match the
+baseline. **1,589 accepted** (471 newly accepted, zero prior acceptances
+lost): 291 definitions, 27 datatype groups, 17 records, 267 emitted
+proof terms, and 987 checked reproofs. The other 2,065 declarations
+comprise 1,581 unsupported entries and 484 Lean rejections. These are
+results for the exact native corpus under its namespace isolation policy,
+not a claim about the fraction of AnTT language features supported.
