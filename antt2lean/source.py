@@ -34,8 +34,17 @@ def library(src, exporter="antt-export", natives=False):
         return Export.read(out)
 
 
-def module(text, root, *, both=False, name="sample"):
-    """Elaborate one self-contained AnTT module against std and native."""
+def module(text, root, *, both=False, name="sample", extensions=("nat",)):
+    """Elaborate one self-contained AnTT module with explicit native extensions."""
+    supported = ("nat", "char", "string")
+    required = set(extensions)
+    if required.difference(supported):
+        raise ValueError("unsupported module native extension")
+    if "string" in required:
+        required.add("char")
+    if "char" in required:
+        required.add("nat")
+    natives = [ext for ext in supported if ext in required]
     root = Path(root).resolve()
     tools = root / "target" / "release"
     with TemporaryDirectory() as tmp:
@@ -50,7 +59,7 @@ def module(text, root, *, both=False, name="sample"):
                         "std": str(root / "lib"),
                         "native": str(root / "lib/native"),
                     },
-                    "native-extensions": ["nat"],
+                    "native-extensions": natives,
                 }
             )
         )
@@ -66,10 +75,9 @@ def module(text, root, *, both=False, name="sample"):
                     tools / "antt-core",
                     "--kernel",
                     "both",
-                    "--allow-native-ext",
-                    "nat",
+                    *(["--allow-native-ext", ",".join(natives)] if natives else []),
                     cache,
                 ],
                 cwd=d,
             )
-        return library(d / "src", tools / "antt-export", True)
+        return library(d / "src", tools / "antt-export", bool(natives))

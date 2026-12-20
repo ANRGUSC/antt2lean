@@ -23,6 +23,8 @@ records the Lean kernel's axiom audit, rejects unsupported declarations by
 default, and distinguishes source proof terms from proofs rebuilt by Lean.
 Use `--partial` to explicitly accept a checked subset and inspect rejected rows.
 Use `--no-reprove` when you need to rule out replacement-proof synthesis.
+For direct source input, `antt2lean examples/PacketLabel.antt --root /path/to/rattle/antt --native-extension string --both --no-reprove`
+checks both AnTT kernels before replaying the proof of the UTF-8 byte count.
 
 Ordinary recursive, indexed and mutually recursive inductives can supply a Lean
 eliminator. Its signature is rendered from the actual exported eliminator

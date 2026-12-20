@@ -81,3 +81,6 @@ jobs:
           export ANTT_ROOT="$PWD/upstream/antt"
           python3 -m antt2lean examples/Structures.antt --both
           lean build/Translated.lean
+          python3 -m antt2lean examples/PacketLabel.antt --native-extension string \
+            --both --no-reprove --out build/packet-label
+          lean build/packet-label/Translated.lean

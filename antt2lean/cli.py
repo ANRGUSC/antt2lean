@@ -48,6 +48,12 @@ def main(argv=None):
         help="enable a library's declared native extensions",
     )
     p.add_argument(
+        "--native-extension",
+        choices=("nat", "char", "string"),
+        action="append",
+        help="native extension for a single .antt module (default: nat)",
+    )
+    p.add_argument(
         "--list",
         action="store_true",
         help="list matching declarations without translating",
@@ -85,12 +91,13 @@ def main(argv=None):
         if args.input.suffix == ".antt":
             if not args.root:
                 p.error("provide --root or ANTT_ROOT")
-            e = module(args.input.read_text(), args.root, both=args.both)
+            e = module(args.input.read_text(), args.root, both=args.both,
+                       extensions=args.native_extension or ("nat",))
             if not args.prefix and not args.name:
                 args.prefix = ["sample."]
         else:
-            if args.both:
-                p.error("--both needs a single .antt module")
+            if args.both or args.native_extension:
+                p.error("--both and --native-extension need a single .antt module")
             if args.input.is_dir():
                 exe = (
                     args.root / "target/release/antt-export"
