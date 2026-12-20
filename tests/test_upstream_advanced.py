@@ -123,3 +123,12 @@ class UpstreamAdvanced(unittest.TestCase):
                 self.assertEqual(rows[n]["status"], "definition", rows[n])
             for n in ("atVinAtOne", "atVprojAtOne"):
                 self.assertEqual(rows[n]["status"], "proof_term", rows[n])
+
+    def test_lean_must_not_promote_source_indices_to_parameters(self):
+        with TemporaryDirectory() as d:
+            _, rows = self.replay(Path(d), "indexed-families/DependentIndexTelescope")
+            for n in ("Sing", "W"):
+                self.assertEqual(rows[n]["eliminator_status"], "definition", rows[n])
+                self.assertTrue(rows[n]["iota_rules"])
+                for rule in rows[n]["iota_rules"]:
+                    self.assertEqual(rule["status"], "proof_term", rule)

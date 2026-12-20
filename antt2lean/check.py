@@ -11,6 +11,7 @@ ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 HEADER = """import Std
 import Lean
 set_option autoImplicit false
+set_option inductive.autoPromoteIndices false
 set_option maxHeartbeats 250000
 set_option maxRecDepth 4096
 set_option linter.unusedVariables false

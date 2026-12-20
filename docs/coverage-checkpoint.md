@@ -111,3 +111,15 @@ The broad upstream sweep uncovered a real parser stack-limit failure in
 reader and flat binder emission now decode all 88 original declarations.
 Lean accepts 87; the remaining lemma is reported as an unsupported
 interval term, rather than dropping the entire fixture from measurement.
+
+## Preserving the source split between parameters and indices
+
+The point-rule failures in the first core scan exposed a translation
+rather than a source proof problem: Lean was automatically promoting
+some uniform indices to parameters. Such a recursor cannot accept AnTT's
+original general motive. Disabling that promotion preserves the source
+partition. A targeted rerun of every one of the 29 failed original rule
+rows recovered 27 kernel proofs; the two remaining cases depend on
+datatype translations that still fail (a phantom level and a very large
+universe). This targeted result is separate from the 507/536 frozen
+whole-corpus statistic above.
