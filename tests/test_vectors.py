@@ -5,6 +5,7 @@ from antt2lean.translate import translate
 from antt2lean.check import check_file
 from tempfile import TemporaryDirectory
 from antt2lean.export import Export
+from bench.features import inventory
 import shutil
 
 
@@ -31,7 +32,12 @@ class Vectors(unittest.TestCase):
         ]
         self.assertEqual([r["status"] for r in results], expected, results)
         self.assertIn("inductive dVec", lean)
+        self.assertIn("did.{0}", lean)
         self.assertNotIn("sorry", lean)
+        features = inventory(e, results)
+        self.assertEqual(features["population"], len(e.items))
+        self.assertEqual(features["definition_statuses_by_form"]["PathCon"]["unsupported"], 2)
+        self.assertGreater(features["roots_by_form_and_part"]["eliminator"]["Pi"], 0)
 
         by_name = {r["name"]: r for r in results}
         for name in ("ℕ", "Vec"):

@@ -122,7 +122,36 @@ register(
 )
 
 
-register("Prim", {"⊥": "False", "¬◌": "(¬ {0})", "Unit": "Unit"})
+register("Prim", {"⊥": "False", "¬◌": "({0} → False)", "Unit": "Unit", "Dec": "AnttDec"})
+# The source integers are differences of naturals quotiented by equality of
+# differences. These substitutions are explicit set-level interpretations,
+# not proofs identifying the two libraries' representations.
+INT = "native.Int.Defs"
+register(INT, {
+    "ℤ": "Int",
+    "of_nat": "Int.ofNat",
+    "neg_succ": "Int.negSucc",
+    "neg_of_nat": "(-Int.ofNat {0})",
+    "diff": "(Int.ofNat {0} - Int.ofNat {1})",
+    "nat_abs": "Int.natAbs",
+    "abs": "(Int.ofNat (Int.natAbs {0}))",
+    "sign": "Int.sign",
+    "neg": "Int.neg",
+    "succ": "({0} + (1 : Int))",
+    "pred": "({0} - (1 : Int))",
+    "𝟘": "(0 : Int)",
+    "𝟙": "(1 : Int)",
+    "up": "Int.toNat",
+    "down": "(Int.toNat (-{0}))",
+    "eqb": "({0} == {1})",
+    "leb": "(decide ({0} ≤ {1}))",
+    "ltb": "(decide ({0} < {1}))",
+    "min": "(min ({0} : Int) {1})",
+    "max": "(max ({0} : Int) {1})",
+})
+for op in ("+", "-", "*", "/", "%", "^", "≤", "<", "∣"):
+    register(INT, {"◌" + op + "◌": "(({0} : Int) " + op + " {1})"})
+
 register("Prim.Native.Nat", {"Ordering": "Ordering", "compare": "(compare {0} {1})"})
 register(
     "native.Compare",
@@ -188,6 +217,10 @@ def level(v):
     return parts[0] if len(parts) == 1 else "(max " + " ".join(parts) + ")"
 
 
+def at_levels(name, levels):
+    return name + ".{" + ", ".join(level(v) for v in levels) + "}" if levels else name
+
+
 def isprop(t):
     h, args = t.spine()
     if h.tag == 6:
@@ -219,7 +252,7 @@ PROPS = {
     BOOL + ".So",
     BOOL + ".le",
     BOOL + ".lt",
-} | {m + ".◌" + op + "◌" for m in NATS for op in ("≤", "<", "∣")}
+} | {m + ".◌" + op + "◌" for m in (*NATS, INT) for op in ("≤", "<", "∣")}
 
 
 class Renderer:
@@ -229,6 +262,7 @@ class Renderer:
         self.local_eliminators = set()
         self.kernel_only = kernel_only
         self.requires_kernel_reduction = False
+        self.interpretations = set()
         self.budget = 15000
 
     def predicate_type(self, sig, ctx=()):
@@ -275,9 +309,9 @@ class Renderer:
             if ext != "nat" or len(payload) > 256 or payload.endswith(b"\x00"):
                 raise Unsupported("unsupported literal")
             f = f"({int.from_bytes(payload,'little')} : Nat)"
-        elif h.tag == 9 and h.value == ("fst", "snd") and not isprop(h):
+        elif h.tag == 9 and h.value in (("fst", "snd"), ("0", "1")) and not isprop(h):
             f = f"(Prod {emit(h.args[0])} {at(h.args[1],None)})"
-        elif h.tag == 10 and h.value == ("fst", "snd"):
+        elif h.tag == 10 and h.value in (("fst", "snd"), ("0", "1")):
             f = f"({emit(h.args[0])}, {emit(h.args[1])})"
         elif h.tag == 10:
             # A checked named record supplies its field types at the
@@ -289,7 +323,7 @@ class Renderer:
             fields = [f"{ident(n)} := {emit(a)}" for n, a in zip(h.value, h.args)]
             f = "({ " + ", ".join(fields) + " })"
         elif h.tag == 11:
-            projection = {"fst": "1", "snd": "2"}.get(h.value, ident(h.value))
+            projection = {"fst": "1", "snd": "2", "0": "1", "1": "2"}.get(h.value, ident(h.value))
             f = f"({emit(h.args[0])}).{projection}"
         elif h.tag == 9 and isprop(h):
             fields = [self.term(a, ctx + (None,) * i) for i, a in enumerate(h.args)]
@@ -297,8 +331,9 @@ class Renderer:
         elif h.tag in (2, 13, 16):
             name = h.value
             if name in self.local_data:
-                f = ident(name)
+                f = at_levels(ident(name), h.levels)
             elif name in OPS:
+                self.interpretations.add(name)
                 fmt = OPS[name]
                 arity = 1 + max(map(int, re.findall(r"{([0-9]+)}", fmt)), default=-1)
                 if len(args) < arity:
@@ -306,20 +341,23 @@ class Renderer:
                 f = fmt.format(*(emit(a) for a in args[:arity]))
                 args = args[arity:]
             elif name in self.known:
-                f = ident(name)
+                f = at_levels(ident(name), h.levels)
                 if name in self.kernel_only:
                     self.requires_kernel_reduction = True
             else:
                 raise Unsupported("unmapped " + name)
         elif h.tag == 15:
             family, ctor = h.value
-            if family in (self.known | self.local_data) and family not in OPS:
+            if family in self.local_data or (family in self.known and family not in OPS):
                 return app(
                     ident(family) + "." + ident(ctor), *(emit(a) for a in h.args + args)
                 )
             ctor = ctor.split(".")[-1]
             if family in {m + ".ℕ" for m in NATS} and ctor in ("zero", "suc"):
                 f = "Nat.zero" if ctor == "zero" else "Nat.succ"
+            elif family == "Prim.Dec" and ctor in ("yes", "no"):
+                f = "AnttDec." + ctor
+                self.interpretations.add(family)
             elif family == BOOL + ".Bool" and ctor in ("true", "false"):
                 f = ctor
             elif family == OPTION + ".Option" and ctor in ("none", "some"):
@@ -331,13 +369,16 @@ class Renderer:
             args = h.args + args
         elif h.tag == 14:
             f = {
+                "Prim.Dec": "@antDecRec",
                 BOOL + ".Bool": "@boolRec",
                 LIST + ".List": "@listRec",
                 OPTION + ".Option": "@optRec",
                 **{m + ".ℕ": "@Nat.rec" for m in NATS},
             }.get(h.value)
+            if f:
+                self.interpretations.add(h.value)
             if not f and h.value in self.local_eliminators:
-                f = "@" + ident(h.value) + "_elim"
+                f = "@" + at_levels(ident(h.value) + "_elim", h.levels)
                 self.requires_kernel_reduction = True
             if not f:
                 raise Unsupported("eliminator " + h.value)
@@ -365,7 +406,7 @@ def theorem_proof(name, ty, sig):
         short = short.replace(src, dst)
     if short.endswith("_suc"):
         short += "c"
-    ns = next((s for s in ("Bool", "List", "Option") if "." + s + "." in name), "Nat")
+    ns = next((s for s in ("Bool", "List", "Option", "Int") if "." + s + "." in name), "Nat")
     options = ["rfl", "(intros; rfl)"]
     if (
         short.isascii()
@@ -512,6 +553,8 @@ def translate(e, names, lean="lean", timeout=180):
             rows.append(Candidate(lname, f"{command} {decl} : {ty} := {val}", kind))
             known.add(name)
             result["status"] = kind
+            if r.interpretations:
+                result["set_level_interpretations"] = sorted(r.interpretations)
         except (Unsupported, RecursionError) as ex:
             result["reason"] = str(ex)
     source, deps, fail = screen(rows, lean, timeout)

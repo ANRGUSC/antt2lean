@@ -14,6 +14,13 @@ set_option maxHeartbeats 250000
 set_option linter.unusedVariables false
 namespace Antt
 universe u v
+inductive AnttDec (A : Sort u) : Type u where
+ | yes : A → AnttDec A
+ | no : (A → False) → AnttDec A
+def antDecRec {A : Sort u} {m : AnttDec A → Sort v}
+    (y : ∀ x, m (.yes x)) (n : ∀ x, m (.no x)) : (d : AnttDec A) → m d
+ | .yes x => y x
+ | .no x => n x
 def listRec {A : Type u} {m : List A → Sort v} (z : m []) (s : ∀ a l, m l → m (a :: l)) : (l : List A) → m l
  | [] => z
  | a :: l => s a l (listRec z s l)

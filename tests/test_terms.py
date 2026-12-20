@@ -1,7 +1,8 @@
 import unittest
 import shutil
 from antt2lean.export import Term
-from antt2lean.translate import Renderer, Unsupported, ident, translate
+from antt2lean.translate import Renderer, Unsupported, ident, translate, INT
+from antt2lean.check import Candidate, screen
 from types import SimpleNamespace
 
 nat = Term(13, "Prim.Native.Nat.ℕ")
@@ -33,6 +34,30 @@ class Terms(unittest.TestCase):
         ]:
             with self.assertRaises(Unsupported):
                 Renderer().term(t)
+
+    @unittest.skipUnless(shutil.which("lean"), "Lean required")
+    def test_integer_interpretations_and_decidability(self):
+        n = lambda i: Term(52, ("nat", bytes((i,))))
+        pos = lambda i: call(INT + ".of_nat", n(i))
+        neg = lambda i: call(INT + ".neg_succ", n(i))
+        r = Renderer()
+        div = r.term(call(INT + ".◌/◌", neg(6), pos(3)))
+        rem = r.term(call(INT + ".◌%◌", neg(6), pos(3)))
+        signed = r.term(call(INT + ".sign", neg(6)))
+        self.assertIn(INT + ".◌/◌", r.interpretations)
+        _, audited, failed = screen([
+            Candidate("q", f"theorem q : {div} = -3 := rfl", "test"),
+            Candidate("r", f"theorem r : {rem} = 2 := rfl", "test"),
+            Candidate("s", f"theorem s : {signed} = -1 := rfl", "test"),
+            Candidate("general",
+                "def general : AnttDec Nat := AnttDec.yes 7", "test"),
+            Candidate("computed",
+                "theorem computed : antDecRec (m := fun _ => Nat) id "
+                "(fun _ => 2) general = 7 := rfl", "test"),
+            Candidate("badQ", f"theorem badQ : {div} = -2 := rfl", "negative"),
+        ])
+        self.assertEqual(set(failed), {"badQ"}, failed)
+        self.assertEqual(audited["Antt.computed"], [])
 
     @unittest.skipUnless(shutil.which("lean"), "Lean required")
     def test_proof_routes(self):

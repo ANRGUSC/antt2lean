@@ -2,7 +2,7 @@ name: Cross-check
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/check.yml', 'antt2lean/**', 'tests/**', 'examples/**', 'lean-toolchain']
+    paths: ['.github/workflows/check.yml', 'antt2lean/**', 'tests/**', 'examples/**', 'bench/**', 'lean-toolchain']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -54,10 +54,15 @@ jobs:
         run: upstream/antt/target/release/antt-export --natives -o native.bin upstream/antt/lib/native/src
       - name: Measure all exported namespaces
         run: python3 -m bench.census native.bin build/census
+      - name: Replay upstream independent fixtures
+        run: python3 -m bench.upstream upstream/antt build/upstream-fixtures
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: census
-          path: build/census
+          path: |
+            build/census
+            build/upstream-fixtures
       - name: Check the demonstration with both kernels and Lean
         run: |
           export ANTT_ROOT="$PWD/upstream/antt"
