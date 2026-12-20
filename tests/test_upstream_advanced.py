@@ -83,3 +83,19 @@ class UpstreamAdvanced(unittest.TestCase):
             self.assertTrue(any(x["severity"] == "error" for x in check_file(wrong)))
             _, projected = self.replay(tmp, "core/InPlacePushedArgumentsThenAnotherProjectionTwin")
             self.assertEqual(projected["ok"]["status"], "definition")
+
+    def test_checked_equal_extent_normalization(self):
+        with TemporaryDirectory() as d:
+            tmp = Path(d)
+            source = Path(__file__).resolve().parents[1] / "examples/EqualExtent.core.antt"
+            subprocess.run([TOOLS / "antt-core", "--kernel", "both", source],
+                           check=True, capture_output=True, timeout=90)
+            binary = tmp / "normalized.bin"
+            subprocess.run([TOOLS / "antt-export", "-o", binary, source],
+                           check=True, capture_output=True, timeout=90)
+            e = Export.read(binary)
+            _, rows = translate(e, list(e.items)[7:], reprove=False)
+            self.assertEqual([r["status"] for r in rows],
+                             ["definition", "definition", "proof_term"])
+            self.assertIn("core:coe-equal-endpoints", rows[0]["set_level_interpretations"])
+            self.assertIn("core:hcom-equal-endpoints", rows[1]["set_level_interpretations"])

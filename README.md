@@ -60,7 +60,9 @@ establishes fidelity to AnTT.
 Named first-order signed integer and rational operations have explicit Lean
 interpretations. Constant-family paths with both fixed endpoints have a
 set-level equality interpretation; proof terms that depend on a varying cube
-are not erased. The report records these set-level substitutions. Native
+are not erased. Only known definitional cuts such as equal-endpoint coercion
+and composition are reduced here; general coercion is not treated as identity.
+The report records these translations. Native
 text uses Unicode scalar lists with UTF-8 byte bounds, including the upstream
 cut-character and not-found rules. Prefix/suffix witnesses are preserved as
 dependent pairs, not discarded into Lean's propositional relations.

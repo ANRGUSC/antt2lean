@@ -402,6 +402,20 @@ class Renderer:
             endpoint = "0" if h.args[1].tag == 21 else "1"
             f = f"(anttEndpoint%[{endpoint}]({emit(h.args[0])}))"
             self.interpretations.add("core:path-endpoint")
+        elif h.tag in (42, 49) and len(h.args) == 4 and h.args[0] == h.args[1]:
+            # AnTT H5: an extent with identical endpoints is definitionally
+            # its starting term. This is not a general constant-line rule.
+            f = emit(h.args[3])
+            self.interpretations.add("core:coe-equal-endpoints")
+        elif h.tag == 43 and len(h.args) >= 4 and h.args[0] == h.args[1]:
+            f = emit(h.args[3])
+            self.interpretations.add("core:hcom-equal-endpoints")
+        elif h.tag == 40 and len(h.args) == 1 and h.args[0].tag == 39:
+            t = h.args[0]
+            if len(t.args) != 1:
+                raise Unsupported("malformed extent introduction")
+            f = emit(t.args[0])
+            self.interpretations.add("core:extent-beta")
         elif h.tag == 52:
             ext, payload = h.value
             if ext == "nat" and len(payload) <= 256 and not payload.endswith(b"\x00"):
