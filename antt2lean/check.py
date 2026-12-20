@@ -12,6 +12,7 @@ HEADER = """import Std
 import Lean
 set_option autoImplicit false
 set_option maxHeartbeats 250000
+set_option maxRecDepth 4096
 set_option linter.unusedVariables false
 namespace Antt
 universe u v
@@ -84,6 +85,13 @@ def antDecRec {A : Sort u} {m : AnttDec A → Sort v}
     (y : ∀ x, m (.yes x)) (n : ∀ x, m (.no x)) : (d : AnttDec A) → m d
  | .yes x => y x
  | .no x => n x
+universe w
+def psumRec {A : Sort u} {B : Sort v} {m : PSum A B → Sort w}
+    (l : ∀ a, m (.inl a)) (r : ∀ b, m (.inr b)) : (s : PSum A B) → m s
+ | .inl a => l a
+ | .inr b => r b
+def natLeCases (a b : Nat) (G : Sort u) (le : a ≤ b → G) (lt : b < a → G) : G :=
+ if h : a ≤ b then le h else lt (Nat.lt_of_not_ge h)
 def listRec {A : Type u} {m : List A → Sort v} (z : m []) (s : ∀ a l, m l → m (a :: l)) : (l : List A) → m l
  | [] => z
  | a :: l => s a l (listRec z s l)

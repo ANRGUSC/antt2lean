@@ -85,5 +85,11 @@ not established by these checks.
 | Checked source proof bodies | Separate from Lean reproofs; disable synthesis with `--no-reprove` | Named set-level/library interpretations still appear in the ledger |
 
 A full-fidelity treatment of the higher forms needs a cubical interpretation
-or a checked source calculus inside Lean. Merely erasing dimensions or
-assuming a missing axiom would change the claim.
+or a checked source calculus inside Lean. Upstream's `UaNot.core.antt`
+computes the flip by transport along a universe loop. The checked
+[`CubicalBoundary.lean`](tests/CubicalBoundary.lean) control shows that
+ordinary Lean `Eq` and `cast` cannot preserve this particular reduction:
+a transport across any `Bool = Bool` equality leaves `true` unchanged.
+This rules out that shallow correspondence, not a richer embedding.
+The translator refuses the original univalent computation instead of
+silently erasing it.

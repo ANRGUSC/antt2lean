@@ -2,6 +2,7 @@
 import re
 
 from .data import declaration, split
+from .export import Term
 from .check import Candidate, screen
 
 
@@ -75,7 +76,8 @@ register(
     },
 )
 register(
-    LOGIC, {"◌↔◌": "({0} ↔ {1})", "◌≢◌": "(¬ @Eq {0} {1} {2})", "◌∨₁◌": "({0} ∨ {1})"}
+    LOGIC, {"◌↔◌": "({0} ↔ {1})", "◌≢◌": "(¬ @Eq {0} {1} {2})", "◌∨₁◌": "({0} ∨ {1})",
+            "◌⊎◌": "PSum"}
 )
 register(
     BOOL,
@@ -93,6 +95,8 @@ register(
         "le": "({0} ≤ {1})",
         "lt": "({0} < {1})",
         "to_nat": "Bool.toNat",
+        "false≢true": "Bool.false_ne_true",
+        "true≢false": "(Ne.symm Bool.false_ne_true)",
     },
 )
 register(
@@ -126,7 +130,8 @@ register(
 )
 
 
-register("Prim", {"⊥": "False", "¬◌": "({0} → False)", "Unit": "Unit", "Dec": "AnttDec", "Path": "(@Eq {0} {1} {2})"})
+register("Prim", {"⊥": "False", "¬◌": "({0} → False)", "Unit": "Unit", "Dec": "AnttDec", "Path": "(@Eq {0} {1} {2})",
+                  "absurd": "(@False.elim {0} {1})"})
 # The source integers are differences of naturals quotiented by equality of
 # differences. These substitutions are explicit set-level interpretations,
 # not proofs identifying the two libraries' representations.
@@ -197,6 +202,7 @@ register("text.TextLemmas", {
     "append_cancel_left": "(@List.append_cancel_left Char {0} {1} {2} {3})",
 })
 register("native.Nat", {"le_refl": "Nat.le_refl", "sub-le": "Nat.sub_le"})
+register("Prim.Native.Nat.Arith", {"le_cases": "natLeCases"})
 register("native.Rat.Dec", {"T": "({0} = true)"})
 register("Prim", {"IsProp": "(@Subsingleton {0})",
                   "IsSet": "(∀ (x y : {0}), Subsingleton (x = y))"})
@@ -300,10 +306,10 @@ def ordinary_path(t):
 
 def isprop(t):
     h, args = t.spine()
+    while h.tag == 6:
+        h, args = h.args[1].spine()
     if ordinary_path(h) is not None:
         return True
-    if h.tag == 6:
-        return isprop(h.args[1])
     if h.tag == 9 and h.value in (("fst", "snd"), ("0", "1")):
         return all(isprop(a) for a in h.args)
     if h.tag in (2, 13):
@@ -351,14 +357,30 @@ class Renderer:
         self.interpretations = set()
         self.budget = 15000
 
+    def binders(self, head, ctx, tag):
+        binders = []
+        while head.tag == tag:
+            if binders:
+                self.budget -= 1
+                if self.budget < 0:
+                    raise Unsupported("expansion limit")
+            name = f"x{len(ctx)}"
+            if tag == 6:
+                a, head = head.args
+                binders.append(f"({name} : {self.term(a,ctx)})")
+            else:
+                head, = head.args
+                binders.append(name)
+            ctx += (name,)
+        return binders, head, ctx
+
     def predicate_type(self, sig, ctx=()):
         if sig.tag == 5:
             return "Prop"
-        if sig.tag != 6:
+        binders, tail, _ = self.binders(sig, ctx, 6)
+        if not binders or tail.tag != 5:
             raise Unsupported("non-predicate type")
-        x = f"x{len(ctx)}"
-        a, b = sig.args
-        return f"(∀ ({x} : {self.term(a,ctx)}), {self.predicate_type(b,ctx+(x,))})"
+        return f"(∀ {' '.join(binders)}, Prop)"
 
     def term(self, t, ctx=()):
         self.budget -= 1
@@ -373,17 +395,21 @@ class Renderer:
             return self.term(a, ctx + (name,))
 
         x = f"x{len(ctx)}"
-        if h.tag == 1:
+        if h.tag == -1:
+            # Internal elaboration node, never admitted by the export reader.
+            f = h.value
+        elif h.tag == 1:
             if h.value >= len(ctx) or ctx[-1 - h.value] is None:
                 raise Unsupported("unsupported dependent field")
             f = ctx[-1 - h.value]
         elif h.tag == 5:
             f = "(Type " + level(h.value) + ")"
-        elif h.tag == 6:
-            a, b = h.args
-            f = f"(∀ ({x} : {emit(a)}), {at(b,x)})"
-        elif h.tag == 7:
-            f = f"(fun {x} => {at(h.args[0],x)})"
+        elif h.tag in (6, 7):
+            binders, body, scoped = self.binders(h, ctx, h.tag)
+            if h.tag == 6:
+                f = f"(∀ {' '.join(binders)}, {self.term(body, scoped)})"
+            else:
+                f = f"(fun {' '.join(binders)} => {self.term(body, scoped)})"
         elif h.tag == 3:
             a, b, c = h.args
             f = f"(let {x} : {emit(a)} := {emit(b)}; {at(c,x)})"
@@ -395,9 +421,30 @@ class Renderer:
             f = app("@Eq", *pieces)
             self.interpretations.add("core:path-with-constant-family")
         elif h.tag == 36 and len(h.args) == 1:
-            # If the body uses its bound dimension at all, this fails closed.
-            f = app("Eq.refl", at(h.args[0], None))
-            self.interpretations.add("core:dimension-independent-path-abstraction")
+            body = h.args[0]
+            function, applied = body.spine()
+            paths = [
+                (i, t.args[0]) for i, t in enumerate(applied)
+                if t.tag == 37 and len(t.args) == 2
+                and t.args[1].tag == 1 and t.args[1].value == 0
+            ]
+            if paths and all(p == paths[0][1] for _, p in paths):
+                # ExtLam i. f (... p @ i ...) gives congruence in an
+                # otherwise dimension-free first-order application context.
+                # Every other use of i still fails under the unavailable
+                # dimension binder. Two distinct paths need a different rule.
+                witness = at(paths[0][1], None)
+                hole = f"pcong{len(ctx)}"
+                positions = {i for i, _ in paths}
+                motive = function
+                for i, t in enumerate(applied):
+                    motive = Term(8, args=(motive, Term(-1, hole) if i in positions else t))
+                f = app("congrArg", f"(fun {hole} => {at(motive, None)})", witness)
+                self.interpretations.add("core:pointwise-path-congruence")
+            else:
+                # If the body uses its bound dimension at all, this fails closed.
+                f = app("Eq.refl", at(body, None))
+                self.interpretations.add("core:dimension-independent-path-abstraction")
         elif h.tag == 37 and len(h.args) == 2 and h.args[1].tag in (21, 22):
             endpoint = "0" if h.args[1].tag == 21 else "1"
             f = f"(anttEndpoint%[{endpoint}]({emit(h.args[0])}))"
@@ -512,6 +559,9 @@ class Renderer:
             ctor = ctor.split(".")[-1]
             if family in {m + ".ℕ" for m in NATS} and ctor in ("zero", "suc"):
                 f = "Nat.zero" if ctor == "zero" else "Nat.succ"
+            elif family == LOGIC + ".◌⊎◌" and ctor in ("inl", "inr"):
+                f = "PSum." + ctor
+                self.interpretations.add(family)
             elif family == "Prim.Dec" and ctor in ("yes", "no"):
                 f = "AnttDec." + ctor
                 self.interpretations.add(family)
@@ -528,6 +578,8 @@ class Renderer:
         elif h.tag == 14:
             f = {
                 "Prim.Dec": "@antDecRec",
+                "Prim.⊥": "@False.rec",
+                LOGIC + ".◌⊎◌": "@psumRec",
                 BOOL + ".Bool": "@boolRec",
                 LIST + ".List": "@listRec",
                 OPTION + ".Option": "@optRec",

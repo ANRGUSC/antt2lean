@@ -94,56 +94,69 @@ class Reader:
             raise Invalid(f"trailing bytes at {self.pos}")
 
     def root(self):
+        # Back-references point to completed nodes. An explicit stack is
+        # important here: checked compiler types are often deeply nested,
+        # and the on-disk grammar has no Python recursion limit.
         nodes = []
-
-        def go():
+        pending = []
+        fixed = {3: 3, 4: 2, 6: 2, 7: 1, 8: 2, 11: 1}
+        while True:
+            if pending and pending[-1][1] in (9, 10):
+                pending[-1][6].append(self.string())
             tag = self.byte()
             if tag == 0:
                 i = self.u32()
                 if i >= len(nodes) or nodes[i] is None:
                     raise Invalid("forward/cyclic back-reference")
-                return nodes[i]
-            idx = len(nodes)
-            nodes.append(None)
-            value, levels, children = None, (), ()
-            if tag == 1:
-                value = self.u32()
-            elif tag in (2, 13, 14, 16, 17):
-                value = self.string()
-                if tag == 17:
-                    value = (value, self.string())
-                levels = tuple(self.level() for _ in range(self.u32()))
-            elif tag == 5:
-                value = self.level()
-            elif tag in (3, 4, 6, 7, 8):
-                children = tuple(
-                    go() for _ in range({3: 3, 4: 2, 6: 2, 7: 1, 8: 2}[tag])
-                )
-            elif tag in (9, 10):
-                fields = tuple((self.string(), go()) for _ in range(self.u32()))
-                value = tuple(n for n, _ in fields)
-                children = tuple(t for _, t in fields)
-            elif tag == 11:
-                children = (go(),)
-                value = self.string()
-            elif tag == 15:
-                value = (self.string(), self.string())
-                children = tuple(go() for _ in range(self.u32()))
-            elif tag == 52:
-                value = (self.string(), bytes(self.blob()))
-            elif tag == 53:
-                value = self.string()
-            elif 20 <= tag <= 51 or tag == 54:
-                children = tuple(go() for _ in range(self.u32()))
+                result = nodes[i]
             else:
-                raise Invalid(f"unknown term tag {tag}")
-            nodes[idx] = Term(tag, value, children, levels)
-            return nodes[idx]
-
-        result = go()
-        if self.byte() != 255:
-            raise Invalid("missing term terminator")
-        return result
+                idx = len(nodes)
+                nodes.append(None)
+                value, levels, count = None, (), 0
+                if tag == 1:
+                    value = self.u32()
+                elif tag in (2, 13, 14, 16, 17):
+                    value = self.string()
+                    if tag == 17:
+                        value = (value, self.string())
+                    levels = tuple(self.level() for _ in range(self.u32()))
+                elif tag == 5:
+                    value = self.level()
+                elif tag in fixed:
+                    count = fixed[tag]
+                elif tag in (9, 10):
+                    count = self.u32()
+                    value = ()
+                elif tag == 15:
+                    value = (self.string(), self.string())
+                    count = self.u32()
+                elif tag == 52:
+                    value = (self.string(), bytes(self.blob()))
+                elif tag == 53:
+                    value = self.string()
+                elif 20 <= tag <= 51 or tag == 54:
+                    count = self.u32()
+                else:
+                    raise Invalid(f"unknown term tag {tag}")
+                if count:
+                    pending.append((idx, tag, value, levels, count, [], []))
+                    continue
+                result = nodes[idx] = Term(tag, value, (), levels)
+            while pending:
+                idx, tag, value, levels, count, children, labels = pending[-1]
+                children.append(result)
+                if len(children) < count:
+                    break
+                pending.pop()
+                if tag == 11:
+                    value = self.string()
+                elif tag in (9, 10):
+                    value = tuple(labels)
+                result = nodes[idx] = Term(tag, value, tuple(children), levels)
+            else:
+                if self.byte() != 255:
+                    raise Invalid("missing term terminator")
+                return result
 
 
 @dataclass(slots=True)

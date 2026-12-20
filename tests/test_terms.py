@@ -20,7 +20,7 @@ class Terms(unittest.TestCase):
     def test_capture(self):
         self.assertEqual(
             Renderer().term(Term(7, args=(Term(7, args=(Term(1, 1),)),))),
-            "(fun x0 => (fun x1 => x0))",
+            "(fun x0 x1 => x0)",
         )
         self.assertNotEqual(ident("f-g"), ident("f_2d_g"))
 

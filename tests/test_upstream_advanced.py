@@ -99,3 +99,19 @@ class UpstreamAdvanced(unittest.TestCase):
                              ["definition", "definition", "proof_term"])
             self.assertIn("core:coe-equal-endpoints", rows[0]["set_level_interpretations"])
             self.assertIn("core:hcom-equal-endpoints", rows[1]["set_level_interpretations"])
+
+    def test_univalent_computation_is_not_ordinary_cast(self):
+        with TemporaryDirectory() as d:
+            _, rows = self.replay(Path(d), "universe/UaNot")
+            for n in ("uaNot", "notByTransport", "onTrue"):
+                self.assertEqual(rows[n]["status"], "unsupported", rows[n])
+            lean_boundary = Path(__file__).with_name("CubicalBoundary.lean")
+            self.assertFalse(any(x["severity"] == "error" for x in check_file(lean_boundary)))
+
+    def test_original_deep_closure_is_measured(self):
+        with TemporaryDirectory() as d:
+            _, rows = self.replay(Path(d), "evaluation/AClosureOverHundredsOfVariablesKeepsEachTwin")
+            self.assertEqual(len(rows), 88)
+            self.assertEqual(sum(r["status"] in {"definition", "inductive"} for r in rows.values()), 87)
+            self.assertEqual(rows["lem"]["status"], "unsupported")
+            self.assertIn("core tag 20", rows["lem"]["reason"])

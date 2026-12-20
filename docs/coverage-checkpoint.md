@@ -82,3 +82,32 @@ Reproduce the per-declaration and per-feature ledgers with the commands
 in the [README](../README.md). For a strict comparison, make a second
 checkout of the baseline and reuse exactly the same stored native export
 and pinned Lean executable.
+
+
+## Additional original compiler and deep-input checks
+
+Re-run the actual upstream Rattle compiler's list-case library:
+
+```sh
+RATTLE=/path/to/pinned/rattle
+"$RATTLE/antt/target/release/antt-export" --natives -o rattle-lists.bin "$RATTLE/rattle/compiler/base/lists/src"
+python -m antt2lean rattle-lists.bin --prefix RattleLists.Cases. \
+    --with-dependencies --no-reprove --partial --out build/rattle-cases
+lean build/rattle-cases/Translated.lean
+```
+
+On the very same 7,980-item export and dependency selection, the original
+translator accepted 9 of 15 requested declarations, five through
+synthesized reproof. The broadened translator accepted 11 of 15 with
+synthesis disabled (7 definitions, 4 emitted proof terms). In particular
+the actual source bodies of `same_some` and `same_found` now translate via
+the generic pointwise congruence rule. The four remaining requests are
+reported rather than replaced: they depend on the source arithmetic
+certificate layer, a genuine cross-endpoint coercion, or a lemma that
+does. This checks source-library interoperability, not deployed firmware.
+
+The broad upstream sweep uncovered a real parser stack-limit failure in
+`AClosureOverHundredsOfVariablesKeepsEachTwin.core.antt`. The iterative
+reader and flat binder emission now decode all 88 original declarations.
+Lean accepts 87; the remaining lemma is reported as an unsupported
+interval term, rather than dropping the entire fixture from measurement.
