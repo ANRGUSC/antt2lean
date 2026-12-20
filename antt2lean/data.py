@@ -39,7 +39,7 @@ def declaration(item, renderer):
             raise Invalid("data identity")
         indices = r.u32()
         formation = r.root()
-        r.root()  # derived eliminator type, Lean derives its own
+        elim_type = r.root()
         domains, end = split(formation)
         if end.tag != 5 or indices > len(domains):
             raise Invalid("data formation mismatch")
@@ -62,7 +62,8 @@ def declaration(item, renderer):
         return "\n".join(lines)
     lines = [f"inductive {head} : {renderer.term(formation,context)} where"]
     renderer.local_data.add(item.name)
-    for _ in range(r.u32()):
+    methods = []
+    for k in range(r.u32()):
         ctor, sort, dims = r.string(), r.u32(), r.u32()
         if dims or sort:
             raise Unsupported("higher or mutual constructor")
@@ -72,8 +73,46 @@ def declaration(item, renderer):
                 raise Invalid("constructor parameter mismatch")
             ty = ty.args[1]
         lines.append(f"  | {ident(ctor)} : {renderer.term(ty,context)}")
-        r.root()
-        r.root()
-        r.root()
+        r.root()  # the source constructor function
+        r.root()  # left side of the source computation rule
+        rhs = r.root()
+        fields, _ = split(ty)
+        # AnTT interleaves each recursive field with its hypothesis; Lean
+        # puts all the fields first. Read the actual source method invocation.
+        method, args = rhs.spine()
+        count = len(fields)
+        if method.tag != 1 or set(
+            a.value for a in args if a.tag == 1 and a.value < count
+        ) != set(range(count)):
+            raise Unsupported("unexpected point constructor computation rule")
+        field_args = [a.value for a in args if a.tag == 1 and a.value < count]
+        if field_args != list(reversed(range(count))):
+            raise Unsupported("point constructor fields reordered or repeated")
+        fields_then_hyps = [f"a{i}" for i in range(count)] + [
+            f"h{i}" for i in range(len(args) - count)
+        ]
+        order = iter(fields_then_hyps[count:])
+        interleaved = [
+            f"a{count - 1 - a.value}" if a.tag == 1 and a.value < count else next(order)
+            for a in args
+        ]
+        old_method = f"x{len(params) + 1 + k}"
+        methods.append(
+            f"(fun {' '.join(fields_then_hyps)} => ({old_method} {' '.join(interleaved)}))"
+            if interleaved else old_method
+        )
     r.done()
+    # Declare a wrapper with exactly the source eliminator's type. The kernel
+    # checks the adapters against Lean's actual dependent recursor.
+    elim_domains, _ = split(elim_type)
+    shared = len(params) + 1 + len(methods)
+    if len(elim_domains) != shared + indices + 1:
+        raise Unsupported("unexpected eliminator telescope")
+    universes = ".{" + ",".join(f"u{i}" for i in range(arity + 1)) + "}"
+    binders = [f"x{i}" for i in range(len(elim_domains))]
+    supplied = binders[: len(params) + 1] + methods + binders[shared:]
+    lines.append(
+        f"noncomputable def {name}_elim{universes} : {renderer.term(elim_type)} := "
+        f"fun {' '.join(binders)} => (@{name}.rec {' '.join(supplied)})"
+    )
     return "\n".join(lines)

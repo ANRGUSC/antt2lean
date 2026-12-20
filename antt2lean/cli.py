@@ -13,6 +13,17 @@ from .source import library, module
 from .translate import translate
 
 
+def dependency_order(export, selected):
+    needed = set(selected)
+    todo = list(needed)
+    while todo:
+        for dep in export.items[todo.pop()].mentions:
+            if dep not in needed:
+                needed.add(dep)
+                todo.append(dep)
+    return [name for name in export.items if name in needed]
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="antt2lean", description=__doc__)
     p.add_argument(
@@ -52,6 +63,11 @@ def main(argv=None):
         action="append",
         default=[],
         help="select an exact kernel name (repeatable)",
+    )
+    p.add_argument(
+        "--with-dependencies",
+        action="store_true",
+        help="also translate the selected items’ transitive import dependencies",
     )
     p.add_argument("--out", type=Path, default=Path("build"))
     p.add_argument(
@@ -102,13 +118,18 @@ def main(argv=None):
         if args.list:
             print(*names, sep="\n")
             return 0
-        source, rows = translate(e, names, lean=args.lean, timeout=args.timeout)
-        counts = Counter(r["status"] for r in rows)
+        ordered = dependency_order(e, names) if args.with_dependencies else names
+        source, rows = translate(e, ordered, lean=args.lean, timeout=args.timeout)
+        requested = set(names)
+        for row in rows:
+            row["role"] = "requested" if row["name"] in requested else "dependency"
+        counts = Counter(r["status"] for r in rows if r["role"] == "requested")
         report = dict(
             export_sha256=e.digest,
             build=e.build,
             both=args.both,
             counts=counts,
+            dependencies=Counter(r["status"] for r in rows if r["role"] == "dependency"),
             items=rows,
         )
         args.out.mkdir(parents=True, exist_ok=True)

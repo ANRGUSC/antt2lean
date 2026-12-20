@@ -223,9 +223,12 @@ PROPS = {
 
 
 class Renderer:
-    def __init__(self, known=()):
+    def __init__(self, known=(), kernel_only=()):
         self.known = set(known)
         self.local_data = set()
+        self.local_eliminators = set()
+        self.kernel_only = kernel_only
+        self.requires_kernel_reduction = False
         self.budget = 15000
 
     def predicate_type(self, sig, ctx=()):
@@ -276,8 +279,18 @@ class Renderer:
             f = f"(Prod {emit(h.args[0])} {at(h.args[1],None)})"
         elif h.tag == 10 and h.value == ("fst", "snd"):
             f = f"({emit(h.args[0])}, {emit(h.args[1])})"
-        elif h.tag == 11 and h.value in ("fst", "snd"):
-            f = f"({emit(h.args[0])}).{1 if h.value=='fst' else 2}"
+        elif h.tag == 10:
+            # A checked named record supplies its field types at the
+            # construction site. Lean infers the structure from that expected
+            # type and validates both names and terms; do not build an
+            # untyped tuple or guess a structure.
+            if not h.value or len(set(h.value)) != len(h.value):
+                raise Unsupported("empty or repeated fields in record introduction")
+            fields = [f"{ident(n)} := {emit(a)}" for n, a in zip(h.value, h.args)]
+            f = "({ " + ", ".join(fields) + " })"
+        elif h.tag == 11:
+            projection = {"fst": "1", "snd": "2"}.get(h.value, ident(h.value))
+            f = f"({emit(h.args[0])}).{projection}"
         elif h.tag == 9 and isprop(h):
             fields = [self.term(a, ctx + (None,) * i) for i, a in enumerate(h.args)]
             f = "(" + " ∧ ".join(fields) + ")"
@@ -294,11 +307,13 @@ class Renderer:
                 args = args[arity:]
             elif name in self.known:
                 f = ident(name)
+                if name in self.kernel_only:
+                    self.requires_kernel_reduction = True
             else:
                 raise Unsupported("unmapped " + name)
         elif h.tag == 15:
             family, ctor = h.value
-            if family in self.known and family not in OPS:
+            if family in (self.known | self.local_data) and family not in OPS:
                 return app(
                     ident(family) + "." + ident(ctor), *(emit(a) for a in h.args + args)
                 )
@@ -321,6 +336,9 @@ class Renderer:
                 OPTION + ".Option": "@optRec",
                 **{m + ".ℕ": "@Nat.rec" for m in NATS},
             }.get(h.value)
+            if not f and h.value in self.local_eliminators:
+                f = "@" + ident(h.value) + "_elim"
+                self.requires_kernel_reduction = True
             if not f:
                 raise Unsupported("eliminator " + h.value)
         else:
@@ -384,6 +402,8 @@ def translate(e, names, lean="lean", timeout=180):
     rows = []
     results = []
     known = set()
+    eliminators = set()
+    kernel_only = set()
     fallback = {}
     for name in names:
         item = e.items[name]
@@ -398,7 +418,13 @@ def translate(e, names, lean="lean", timeout=180):
                 lname = ident(name)
                 kind = "inductive" if item.kind == 2 else "structure"
                 code = declaration(item, Renderer(known))
-                rows.append(Candidate(lname, code, kind))
+                data, sep, elim = code.partition("\nnoncomputable def ")
+                rows.append(Candidate(lname, data, kind))
+                if sep:
+                    elim_name = lname + "_elim"
+                    rows.append(Candidate(elim_name, "noncomputable def " + elim, "eliminator"))
+                    result["eliminator"] = elim_name
+                    eliminators.add(name)
                 result.update(lean=lname, status=kind)
                 known.add(name)
                 continue
@@ -444,7 +470,8 @@ def translate(e, names, lean="lean", timeout=180):
                     t = t.args[1]
                 return t
 
-            r = Renderer(known)
+            r = Renderer(known, kernel_only)
+            r.local_eliminators = eliminators
             ty = r.term(sig)
             lname = ident(name)
             decl = lname
@@ -478,6 +505,10 @@ def translate(e, names, lean="lean", timeout=180):
                 val = r.term(body)
                 kind = "definition"
                 command = "def"
+                if r.requires_kernel_reduction:
+                    command = "noncomputable def"
+                    result["evaluation"] = "kernel_only"
+                    kernel_only.add(name)
             rows.append(Candidate(lname, f"{command} {decl} : {ty} := {val}", kind))
             known.add(name)
             result["status"] = kind
@@ -498,4 +529,12 @@ def translate(e, names, lean="lean", timeout=180):
                 result.update(status="lean_failed", reason=fail[n])
             else:
                 result["axioms"] = deps["Antt." + n]
+            if elim_name := result.get("eliminator"):
+                result["eliminator_status"] = (
+                    "lean_failed" if elim_name in fail else "definition"
+                )
+                if elim_name in fail:
+                    result["eliminator_reason"] = fail[elim_name]
+                else:
+                    result["eliminator_axioms"] = deps["Antt." + elim_name]
     return source, results
