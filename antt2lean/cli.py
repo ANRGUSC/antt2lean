@@ -140,6 +140,9 @@ def main(argv=None):
             reprove=not args.no_reprove,
             counts=counts,
             dependencies=Counter(r["status"] for r in rows if r["role"] == "dependency"),
+            interpreted_names=sorted({mapping for row in rows
+                                      if row["status"] not in ("unsupported", "lean_failed")
+                                      for mapping in row.get("set_level_interpretations", ())}),
             items=rows,
         )
         args.out.mkdir(parents=True, exist_ok=True)

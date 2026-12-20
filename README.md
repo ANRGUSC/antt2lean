@@ -19,8 +19,9 @@ lean build/my-module/Translated.lean
 ```
 
 The report separates requested declarations from imported prerequisites. It
-records the Lean kernel's axiom audit, rejects unsupported declarations by
-default, and distinguishes source proof terms from proofs rebuilt by Lean.
+records the Lean kernel's axiom audit and a summary of interpreted names,
+rejects unsupported declarations by default, and distinguishes source proof
+terms from proofs rebuilt by Lean.
 Use `--partial` to explicitly accept a checked subset and inspect rejected rows.
 Use `--no-reprove` when you need to rule out replacement-proof synthesis.
 For direct source input, `antt2lean examples/PacketLabel.antt --root /path/to/rattle/antt --native-extension string --both --no-reprove`

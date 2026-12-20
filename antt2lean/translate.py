@@ -619,7 +619,10 @@ def translate(e, names, lean="lean", timeout=180, reprove=True):
             if item.kind in (2, 3):
                 lname = ident(name)
                 kind = "inductive" if item.kind == 2 else "structure"
-                generated = declaration(item, Renderer(known))
+                data_renderer = Renderer(known, kernel_only)
+                generated = declaration(item, data_renderer)
+                if data_renderer.interpretations:
+                    result["set_level_interpretations"] = sorted(data_renderer.interpretations)
                 others = tuple(ident(family) for family in generated.families[1:])
                 rows.append(Candidate(lname, generated.code, kind, others))
                 records = []
