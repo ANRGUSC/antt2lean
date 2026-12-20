@@ -19,6 +19,7 @@ def main():
     parser.add_argument("root", type=Path, help="the pinned upstream antt directory")
     parser.add_argument("out", type=Path)
     parser.add_argument("--exporter", type=Path, help="alternative checked core export runner")
+    parser.add_argument("--all", action="store_true", help="replay every original core accept fixture")
     parser.add_argument("--limit", type=int, help="optional development-only prefix limit")
     args = parser.parse_args()
     root = args.root.resolve()
@@ -28,8 +29,10 @@ def main():
     exporter = args.exporter.resolve() if args.exporter else root / "target/release/antt-export"
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    paths = [p for d in FIXTURE_DIRECTORIES
-             for p in sorted((root / "fixtures" / "accept" / d).glob("*.core.antt"))]
+    accepted = root / "fixtures" / "accept"
+    paths = (sorted(accepted.rglob("*.core.antt")) if args.all else [
+        p for d in FIXTURE_DIRECTORIES for p in sorted((accepted / d).glob("*.core.antt"))
+    ])
     if args.limit is not None:
         paths = paths[:args.limit]
     corpus = []

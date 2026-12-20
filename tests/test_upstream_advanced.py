@@ -57,3 +57,15 @@ class UpstreamAdvanced(unittest.TestCase):
             self.assertEqual(rows["Sigma"]["status"], "structure")
             for name in ("p", "two'", "eta", "beta"):
                 self.assertEqual(rows[name]["status"], "definition", rows[name])
+
+    def test_original_ordinary_paths_and_explicit_cube_refusal(self):
+        with TemporaryDirectory() as d:
+            tmp = Path(d)
+            _, rows = self.replay(tmp, "cubical/PathEndpointHoldsAPi")
+            self.assertEqual(rows["t"]["status"], "proof_term", rows["t"])
+            self.assertIn("core:path-endpoint", rows["t"]["set_level_interpretations"])
+            _, rows = self.replay(tmp, "cubical/PathEndpointHoldsALet")
+            self.assertEqual(rows["t"]["status"], "proof_term", rows["t"])
+            self.assertEqual(rows["u"]["status"], "unsupported")
+            _, rows = self.replay(tmp, "cubical/CoeRecordConstantLineTwin")
+            self.assertEqual(rows["coeK"]["status"], "unsupported")

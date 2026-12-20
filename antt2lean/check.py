@@ -26,6 +26,15 @@ elab "anttProj%[" f:ident "](" t:term ")" : term => do
    Meta.mkAppM ``And.right #[expr]
  else
    Meta.mkProjection expr field
+open Lean in
+elab "anttEndpoint%[" i:num "](" t:term ")" : term => do
+ let expr ← Elab.Term.elabTerm t none
+ let ty ← Meta.whnf (← Meta.inferType expr)
+ if !ty.isAppOfArity ``Eq 3 then throwError "not a translated equality"
+ let n := i.getNat
+ if n == 0 then pure ty.getAppArgs[1]!
+ else if n == 1 then pure ty.getAppArgs[2]!
+ else throwError "not a path endpoint"
 inductive AnttDec (A : Sort u) : Type u where
  | yes : A → AnttDec A
  | no : (A → False) → AnttDec A
@@ -36,6 +45,51 @@ def antDecRec {A : Sort u} {m : AnttDec A → Sort v}
 def listRec {A : Type u} {m : List A → Sort v} (z : m []) (s : ∀ a l, m l → m (a :: l)) : (l : List A) → m l
  | [] => z
  | a :: l => s a l (listRec z s l)
+def charWidth (c : Char) : Nat :=
+  let n := c.toNat
+  if n < 128 then 1 else if n < 2048 then 2 else if n < 65536 then 3 else 4
+def textLen : List Char → Nat
+ | [] => 0
+ | c :: cs => charWidth c + textLen cs
+def textCompare : List Char → List Char → Ordering
+ | [], [] => .eq
+ | [], _ :: _ => .lt
+ | _ :: _, [] => .gt
+ | a :: as, b :: bs =>
+   match compare a.toNat b.toNat with
+   | .eq => textCompare as bs
+   | order => order
+def textAt (cs : List Char) (i : Nat) : Char :=
+  match cs with
+  | [] => Char.ofNat 0
+  | c :: tail =>
+    if i == 0 then c
+    else if i < charWidth c then Char.ofNat 0
+    else textAt tail (i - charWidth c)
+def textSlice (cs : List Char) (lo hi : Nat) : List Char :=
+  match cs with
+  | [] => []
+  | c :: tail =>
+    let s := charWidth c
+    if lo == 0 then
+      if s ≤ hi then c :: textSlice tail 0 (hi - s) else []
+    else textSlice tail (lo - s) (hi - s)
+def textBegins : List Char → List Char → Bool
+ | _, [] => true
+ | [], _ :: _ => false
+ | a :: as, b :: bs => a == b && textBegins as bs
+def textFind (cs needle : List Char) : Nat :=
+  if textBegins cs needle then 0 else
+  match cs with
+  | [] => 1
+  | c :: tail => charWidth c + textFind tail needle
+def TextPrefix (s t : List Char) : Type := PSigma (fun u : List Char => s ++ u = t)
+def TextSuffix (s t : List Char) : Type := PSigma (fun u : List Char => u ++ s = t)
+def textPrefixAppend (s t : List Char) : TextPrefix s (s ++ t) := ⟨t, rfl⟩
+def textSuffixAppend (s t : List Char) : TextSuffix t (s ++ t) := ⟨s, rfl⟩
+def textSuffixTrans (s t u : List Char) (p : TextSuffix s t) (q : TextSuffix t u) :
+    TextSuffix s u :=
+  ⟨q.1 ++ p.1, by rw [List.append_assoc, p.2, q.2]⟩
 def optRec {A : Type u} {m : Option A → Sort v} (z : m none) (s : ∀ a, m (some a)) : (b : Option A) → m b
  | none => z
  | some a => s a

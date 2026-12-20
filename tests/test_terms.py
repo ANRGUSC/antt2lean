@@ -1,7 +1,7 @@
 import unittest
 import shutil
 from antt2lean.export import Term
-from antt2lean.translate import Renderer, Unsupported, ident, translate, INT
+from antt2lean.translate import Renderer, Unsupported, ident, translate, INT, RAT, TEXT
 from antt2lean.check import Candidate, screen
 from types import SimpleNamespace
 
@@ -37,18 +37,26 @@ class Terms(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("lean"), "Lean required")
     def test_integer_interpretations_and_decidability(self):
-        n = lambda i: Term(52, ("nat", bytes((i,))))
+        n = lambda i: Term(52, ("nat", bytes((i,)) if i else b""))
         pos = lambda i: call(INT + ".of_nat", n(i))
         neg = lambda i: call(INT + ".neg_succ", n(i))
         r = Renderer()
         div = r.term(call(INT + ".◌/◌", neg(6), pos(3)))
         rem = r.term(call(INT + ".◌%◌", neg(6), pos(3)))
         signed = r.term(call(INT + ".sign", neg(6)))
+        frac = lambda a, b: call(RAT + ".◌//◌", n(a), n(b))
+        sum_rat = r.term(call(RAT + ".◌+◌", frac(1,3), frac(1,6)))
+        div0 = r.term(call(RAT + ".◌/◌", frac(1,2), frac(1,0)))
         self.assertIn(INT + ".◌/◌", r.interpretations)
+        add_one = r.term(call(INT + ".◌+◌", pos(1)))
         _, audited, failed = screen([
+            Candidate("addOne", f"def addOne : Int → Int := {add_one}", "test"),
+            Candidate("addOneCheck", "theorem addOneCheck : addOne (-7) = -6 := rfl", "test"),
             Candidate("q", f"theorem q : {div} = -3 := rfl", "test"),
             Candidate("r", f"theorem r : {rem} = 2 := rfl", "test"),
             Candidate("s", f"theorem s : {signed} = -1 := rfl", "test"),
+            Candidate("sumRat", f"theorem sumRat : {sum_rat} = Std.Internal.mkRat 1 2 := rfl", "test"),
+            Candidate("divZeroRat", f"theorem divZeroRat : {div0} = 0 := rfl", "test"),
             Candidate("general",
                 "def general : AnttDec Nat := AnttDec.yes 7", "test"),
             Candidate("computed",
@@ -58,6 +66,31 @@ class Terms(unittest.TestCase):
         ])
         self.assertEqual(set(failed), {"badQ"}, failed)
         self.assertEqual(audited["Antt.computed"], [])
+
+    @unittest.skipUnless(shutil.which("lean"), "Lean required")
+    def test_unicode_byte_position_semantics(self):
+        lit = lambda s: Term(52, ("string", s.encode("utf-8")))
+        n = lambda i: Term(52, ("nat", bytes((i,)) if i else b""))
+        r = Renderer()
+        s = lit("aé💡z")
+        checks = [
+            ("len", "8", [s]), ("count", "4", [s]),
+            ("char_at", "Char.ofNat 0", [s, n(2)]),
+            ("char_at", "Char.ofNat 128161", [s, n(3)]),
+            ("slice", "[Char.ofNat 128161]", [s, n(2), n(7)]),
+            ("slice", "[]", [s, n(7), n(2)]),
+            ("find", "3", [s, lit("💡")]), ("find", "9", [s, lit("😊")]),
+            ("find", "0", [s, lit("")]),
+        ]
+        rows = []
+        for i, (op, expected, args) in enumerate(checks):
+            k = f"check{i}"
+            rows.append(Candidate(k, f"theorem {k} : {r.term(call(TEXT+'.'+op,*args))} = {expected} := rfl", "test"))
+        _, _, fail = screen(rows)
+        self.assertEqual(fail, {})
+        for ext, payload in (("char", b"ab"), ("string", b"\xed\xa0\x80")):
+            with self.assertRaises(Unsupported):
+                r.term(Term(52, (ext, payload)))
 
     @unittest.skipUnless(shutil.which("lean"), "Lean required")
     def test_proof_routes(self):
@@ -83,3 +116,7 @@ class Terms(unittest.TestCase):
         self.assertEqual(
             [r["status"] for r in out], ["proof_term", "reproved", "unsupported"]
         )
+
+        _, strict = translate(e, e.items, reprove=False)
+        self.assertEqual([r["status"] for r in strict],
+                         ["proof_term", "unsupported", "unsupported"])

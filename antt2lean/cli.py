@@ -79,6 +79,7 @@ def main(argv=None):
         "--timeout", type=int, default=180, help="seconds per Lean invocation"
     )
     p.add_argument("--lean", default="lean")
+    p.add_argument("--no-reprove", action="store_true", help="never synthesize a replacement Lean proof")
     args = p.parse_args(argv)
     try:
         if args.input.suffix == ".antt":
@@ -119,7 +120,8 @@ def main(argv=None):
             print(*names, sep="\n")
             return 0
         ordered = dependency_order(e, names) if args.with_dependencies else names
-        source, rows = translate(e, ordered, lean=args.lean, timeout=args.timeout)
+        source, rows = translate(e, ordered, lean=args.lean, timeout=args.timeout,
+                                 reprove=not args.no_reprove)
         requested = set(names)
         for row in rows:
             row["role"] = "requested" if row["name"] in requested else "dependency"
@@ -128,6 +130,7 @@ def main(argv=None):
             export_sha256=e.digest,
             build=e.build,
             both=args.both,
+            reprove=not args.no_reprove,
             counts=counts,
             dependencies=Counter(r["status"] for r in rows if r["role"] == "dependency"),
             items=rows,

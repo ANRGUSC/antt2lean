@@ -81,6 +81,7 @@ def declaration(item, renderer):
     if families[0] != item.name or len(set(families)) != ns:
         raise Invalid("data identity")
     renderer.local_data.update(families)
+    renderer.recursive_scope = True
     context = tuple(f"x{i}" for i in range(len(params)))
     headers = []
     cases, method_rows = [[] for _ in sorts], [[] for _ in sorts]
@@ -129,6 +130,7 @@ def declaration(item, renderer):
             if interleaved else old_method
         )
     r.done()
+    renderer.recursive_scope = False
     methods = [method for row in method_rows for method in row]
     lines = [line for head, rows in zip(headers, cases) for line in (head, *rows)]
     if ns > 1:

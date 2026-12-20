@@ -126,7 +126,7 @@ register(
 )
 
 
-register("Prim", {"⊥": "False", "¬◌": "({0} → False)", "Unit": "Unit", "Dec": "AnttDec"})
+register("Prim", {"⊥": "False", "¬◌": "({0} → False)", "Unit": "Unit", "Dec": "AnttDec", "Path": "(@Eq {0} {1} {2})"})
 # The source integers are differences of naturals quotiented by equality of
 # differences. These substitutions are explicit set-level interpretations,
 # not proofs identifying the two libraries' representations.
@@ -156,6 +156,50 @@ register(INT, {
 for op in ("+", "-", "*", "/", "%", "^", "≤", "<", "∣"):
     register(INT, {"◌" + op + "◌": "(({0} : Int) " + op + " {1})"})
 
+RAT = "native.Rat.Defs"
+register(RAT, {
+    "ℚ": "Std.Internal.Rat",
+    "◌//◌": "(Std.Internal.mkRat (Int.ofNat {0}) {1})",
+    "nat": "(Std.Internal.mkRat (Int.ofNat {0}) 1)",
+    "𝟘": "(0 : Std.Internal.Rat)",
+    "𝟙": "(1 : Std.Internal.Rat)",
+    "neg": "Std.Internal.Rat.neg",
+    "inv": "Std.Internal.Rat.inv",
+    "whole_part": "(Int.toNat (Std.Internal.Rat.floor {0}))",
+    "nonpos": "(decide ({0} ≤ (0 : Std.Internal.Rat)))",
+    "is_zero": "({0} == (0 : Std.Internal.Rat))",
+    "leb": "(decide (({0} : Std.Internal.Rat) ≤ {1}))",
+    "ltb": "Std.Internal.Rat.lt",
+    "eqb": "({0} == {1})",
+})
+for op in ("+", "-", "*", "/", "≤", "<"):
+    register(RAT, {"◌" + op + "◌": "(({0} : Std.Internal.Rat) " + op + " {1})"})
+CHAR = "Prim.Native.Char"
+TEXT = "Prim.Native.String"
+register(CHAR, {
+    "Char": "Char", "nul": "(Char.ofNat 0)", "code": "Char.toNat",
+    "len_utf8": "charWidth",
+})
+register(TEXT, {
+    "String": "(List Char)", "◌++◌": "(@List.append Char {0} {1})",
+    "len": "textLen", "count": "(@List.length Char {0})",
+    "compare": "textCompare", "char_at": "textAt", "slice": "textSlice",
+    "find": "textFind",
+})
+# Preserve the original witness, not merely its propositional truncation.
+register("text.TextBridge", {"IsPrefix": "TextPrefix", "IsSuffix": "TextSuffix"})
+register("text.TextLemmas", {
+    "prefix-append": "textPrefixAppend", "suffix-append": "textSuffixAppend",
+    "IsSuffix-trans": "textSuffixTrans",
+    "append-nil": "(@List.append_nil Char {0})",
+    "append_assoc": "(@List.append_assoc Char {0} {1} {2})",
+    "length-append": "(@List.length_append Char {0} {1})",
+    "append_cancel_left": "(@List.append_cancel_left Char {0} {1} {2} {3})",
+})
+register("native.Nat", {"le_refl": "Nat.le_refl", "sub-le": "Nat.sub_le"})
+register("native.Rat.Dec", {"T": "({0} = true)"})
+register("Prim", {"IsProp": "(@Subsingleton {0})",
+                  "IsSet": "(∀ (x y : {0}), Subsingleton (x = y))"})
 register("Prim.Native.Nat", {"Ordering": "Ordering", "compare": "(compare {0} {1})"})
 register(
     "native.Compare",
@@ -225,8 +269,39 @@ def at_levels(name, levels):
     return name + ".{" + ", ".join(level(v) for v in levels) + "}" if levels else name
 
 
+def ordinary_path(t):
+    """Return a one-dimensional endpoint pair and its family, or None.
+
+    This only recognizes the boundary syntax. Rendering under a deliberately
+    unusable dimension binder separately rejects dependency on that dimension.
+    """
+    if t.tag != 35 or len(t.args) != 1:
+        return None
+    body = t.args[0]
+    if body.tag != 51 or len(body.args) != 2:
+        return None
+    family, boundary = body.args
+    if boundary.tag != 41 or len(boundary.args) != 4:
+        return None
+    endpoints = {}
+    for face, endpoint in zip(boundary.args[::2], boundary.args[1::2]):
+        if face.tag != 24 or len(face.args) != 2:
+            return None
+        var, end = face.args
+        if var.tag != 1:
+            var, end = end, var
+        if var.tag != 1 or var.value != 0 or end.tag not in (21, 22):
+            return None
+        if end.tag in endpoints:
+            return None
+        endpoints[end.tag] = endpoint
+    return family, endpoints[21], endpoints[22]
+
+
 def isprop(t):
     h, args = t.spine()
+    if ordinary_path(h) is not None:
+        return True
     if h.tag == 6:
         return isprop(h.args[1])
     if h.tag == 9:
@@ -239,6 +314,10 @@ def isprop(t):
 PROPS = {
     "Prim.⊥",
     "Prim.¬◌",
+    "Prim.Path",
+    "Prim.IsProp",
+    "Prim.IsSet",
+    "native.Rat.Dec.T",
     "std.List.Membership.Mem",
     "std.List.Membership.Subset",
     "std.List.Permutation.Perm",
@@ -256,13 +335,16 @@ PROPS = {
     BOOL + ".So",
     BOOL + ".le",
     BOOL + ".lt",
-} | {m + ".◌" + op + "◌" for m in (*NATS, INT) for op in ("≤", "<", "∣")}
+} | {m + ".◌" + op + "◌" for m in (*NATS, INT) for op in ("≤", "<", "∣")} | {
+    RAT + ".◌" + op + "◌" for op in ("≤", "<")
+}
 
 
 class Renderer:
     def __init__(self, known=(), kernel_only=()):
         self.known = set(known)
         self.local_data = set()
+        self.recursive_scope = False
         self.local_eliminators = set()
         self.kernel_only = kernel_only
         self.requires_kernel_reduction = False
@@ -308,11 +390,34 @@ class Renderer:
         elif h.tag == 4:
             a, b = h.args
             f = f"({emit(b)} : {emit(a)})"
+        elif (path := ordinary_path(h)) is not None:
+            pieces = [at(a, None) for a in path]
+            f = app("@Eq", *pieces)
+            self.interpretations.add("core:path-with-constant-family")
+        elif h.tag == 36 and len(h.args) == 1:
+            # If the body uses its bound dimension at all, this fails closed.
+            f = app("Eq.refl", at(h.args[0], None))
+            self.interpretations.add("core:dimension-independent-path-abstraction")
+        elif h.tag == 37 and len(h.args) == 2 and h.args[1].tag in (21, 22):
+            endpoint = "0" if h.args[1].tag == 21 else "1"
+            f = f"(anttEndpoint%[{endpoint}]({emit(h.args[0])}))"
+            self.interpretations.add("core:path-endpoint")
         elif h.tag == 52:
             ext, payload = h.value
-            if ext != "nat" or len(payload) > 256 or payload.endswith(b"\x00"):
+            if ext == "nat" and len(payload) <= 256 and not payload.endswith(b"\x00"):
+                f = f"({int.from_bytes(payload,'little')} : Nat)"
+            elif ext in ("char", "string") and len(payload) <= 65536:
+                try:
+                    letters = payload.decode("utf-8", errors="strict")
+                except UnicodeDecodeError as err:
+                    raise Unsupported("noncanonical UTF-8 literal") from err
+                chars = [f"(Char.ofNat {ord(c)})" for c in letters]
+                if ext == "char" and len(chars) != 1:
+                    raise Unsupported("native char has to encode one Unicode scalar")
+                f = chars[0] if ext == "char" else "([" + ", ".join(chars) + "] : List Char)"
+                self.interpretations.add("native:" + ext)
+            else:
                 raise Unsupported("unsupported literal")
-            f = f"({int.from_bytes(payload,'little')} : Nat)"
         elif h.tag == 9 and h.value in (("fst", "snd"), ("0", "1")) and not isprop(h):
             first = emit(h.args[0])
             try:
@@ -346,14 +451,25 @@ class Renderer:
         elif h.tag in (2, 13, 16):
             name = h.value
             if name in self.local_data:
-                f = at_levels(ident(name), h.levels)
+                # Lean treats these names as locals during the inductive.
+                # Recursive use is at the declaration's universes by the
+                # checked point-signature discipline.
+                f = ident(name) if self.recursive_scope else at_levels(ident(name), h.levels)
+            elif name in ("Prim.Unit", "Prim.tt") and len(h.levels) == 1:
+                k, offsets = h.levels[0]
+                lift = (k + 1, tuple((i, offset + 1) for i, offset in offsets))
+                f = at_levels("PUnit" if name == "Prim.Unit" else "PUnit.unit", (lift,))
+                self.interpretations.add(name)
             elif name in OPS:
                 self.interpretations.add(name)
                 fmt = OPS[name]
                 arity = 1 + max(map(int, re.findall(r"{([0-9]+)}", fmt)), default=-1)
-                if len(args) < arity:
-                    raise Unsupported("partial application of " + name)
-                f = fmt.format(*(emit(a) for a in args[:arity]))
+                rendered = [emit(a) for a in args[:arity]]
+                if len(rendered) < arity:
+                    missing = [f"peta{len(ctx)}_{i}" for i in range(len(rendered), arity)]
+                    f = f"(fun {' '.join(missing)} => {fmt.format(*rendered, *missing)})"
+                else:
+                    f = fmt.format(*rendered)
                 args = args[arity:]
             elif name in self.known:
                 f = at_levels(ident(name), h.levels)
@@ -377,8 +493,9 @@ class Renderer:
                 f = ctor
             elif family == OPTION + ".Option" and ctor in ("none", "some"):
                 f = ctor
-            elif family == LIST + ".List" and ctor in ("[]", "◌∷◌"):
+            elif family in (LIST + ".List", TEXT + ".String") and ctor in ("[]", "◌∷◌"):
                 f = "List.nil" if ctor == "[]" else "List.cons"
+                self.interpretations.add(family)
             else:
                 raise Unsupported("constructor " + str(h.value))
             args = h.args + args
@@ -390,6 +507,8 @@ class Renderer:
                 OPTION + ".Option": "@optRec",
                 **{m + ".ℕ": "@Nat.rec" for m in NATS},
             }.get(h.value)
+            if h.value == TEXT + ".String":
+                f = "(@listRec Char)"
             if f:
                 self.interpretations.add(h.value)
             if not f and h.value in self.local_eliminators:
@@ -435,6 +554,7 @@ def theorem_proof(name, ty, sig):
     options.extend(
         [
             "(intros; omega)",
+            "(intros; infer_instance)",
             "(intros; simp_all)",
             "(intros; simp_all <;> omega)",
             "(intros; simp_all [Nat.add_comm, Nat.mul_comm, Nat.add_assoc, Nat.mul_assoc, Nat.left_distrib, Nat.right_distrib])",
@@ -454,7 +574,7 @@ def theorem_proof(name, ty, sig):
     return "by\n  first\n" + "".join("  | (solve | " + p + ")\n" for p in options)
 
 
-def translate(e, names, lean="lean", timeout=180):
+def translate(e, names, lean="lean", timeout=180, reprove=True):
     rows = []
     results = []
     known = set()
@@ -543,17 +663,21 @@ def translate(e, names, lean="lean", timeout=180):
             result["lean"] = lname
             result["type"] = ty
             if isprop(sig):
-                proof = theorem_proof(name, ty, sig)
-                val, kind = proof, "reproved"
-                if item.form == "antt def iface":
-                    try:
-                        val = r.term(read_body())
-                        kind = "proof_term"
+                try:
+                    if item.form != "antt def iface":
+                        raise Unsupported("proof body unavailable")
+                    val = r.term(read_body())
+                    kind = "proof_term"
+                except (Unsupported, RecursionError):
+                    if not reprove:
+                        raise
+                    val, kind = theorem_proof(name, ty, sig), "reproved"
+                else:
+                    if reprove:
+                        proof = theorem_proof(name, ty, sig)
                         fallback[lname] = Candidate(
                             lname, f"theorem {decl} : {ty} := {proof}", "reproved"
                         )
-                    except (Unsupported, RecursionError):
-                        pass
                 command = "theorem"
             else:
                 if item.form != "antt def iface":

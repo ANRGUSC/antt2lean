@@ -22,6 +22,7 @@ The report separates requested declarations from imported prerequisites. It
 records the Lean kernel's axiom audit, rejects unsupported declarations by
 default, and distinguishes source proof terms from proofs rebuilt by Lean.
 Use `--partial` to explicitly accept a checked subset and inspect rejected rows.
+Use `--no-reprove` when you need to rule out replacement-proof synthesis.
 
 Ordinary recursive, indexed and mutually recursive inductives can supply a Lean
 eliminator. Its signature is rendered from the actual exported eliminator
@@ -52,8 +53,13 @@ The feature inventory counts occurrences of a core form, not independent
 successes translating that form. A whole-item Lean audit never by itself
 establishes fidelity to AnTT.
 
-Named first-order signed operations on native integers are interpreted
-using Lean integers; the report records these set-level substitutions.
+Named first-order signed integer and rational operations have explicit Lean
+interpretations. Constant-family paths with both fixed endpoints have a
+set-level equality interpretation; proof terms that depend on a varying cube
+are not erased. The report records these set-level substitutions. Native
+text uses Unicode scalar lists with UTF-8 byte bounds, including the upstream
+cut-character and not-found rules. Prefix/suffix witnesses are preserved as
+dependent pairs, not discarded into Lean's propositional relations.
 AnTT's general decidability sum remains a sum with evidence on either
 side, not a Boolean. Native execution of arbitrary translated Lean
 definitions, proof transport through a general model of AnTT, full
