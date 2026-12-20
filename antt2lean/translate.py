@@ -304,6 +304,26 @@ def ordinary_path(t):
     return family, endpoints[21], endpoints[22]
 
 
+def closed_face(t):
+    """Decide only immediately forced propositional faces."""
+    if t.tag in (27, 28) and not t.args:
+        return t.tag == 27
+    if t.tag == 24 and len(t.args) == 2:
+        a, b = t.args
+        if a == b:
+            return True
+        if a.tag in (21, 22) and b.tag in (21, 22):
+            return False
+    if t.tag in (25, 26) and len(t.args) == 2:
+        a, b = map(closed_face, t.args)
+        absorbing = t.tag == 26
+        if a is absorbing or b is absorbing:
+            return absorbing
+        if a is not None and b is not None:
+            return not absorbing
+    return None
+
+
 def isprop(t):
     h, args = t.spine()
     while h.tag == 6:
@@ -463,6 +483,28 @@ class Renderer:
                 raise Unsupported("malformed extent introduction")
             f = emit(t.args[0])
             self.interpretations.add("core:extent-beta")
+        elif h.tag == 44 and len(h.args) == 4 and h.args[0].tag in (21, 22):
+            f = emit(h.args[1 if h.args[0].tag == 21 else 2])
+            self.interpretations.add("core:V-at-endpoint")
+        elif h.tag == 45 and len(h.args) == 6 and h.args[0].tag in (21, 22):
+            f = emit(h.args[4 if h.args[0].tag == 21 else 5])
+            self.interpretations.add("core:vin-at-endpoint")
+        elif h.tag == 46 and len(h.args) == 5 and h.args[0].tag in (21, 22):
+            if h.args[0].tag == 22:
+                f = emit(h.args[4])
+            else:
+                f = app(emit(Term(11, "0", (h.args[3],))), emit(h.args[4]))
+            self.interpretations.add("core:vproj-at-endpoint")
+        elif h.tag in (47, 48) and len(h.args) >= 4 and h.args[0] == h.args[1]:
+            f = emit(h.args[3])
+            self.interpretations.add("core:box-cap-at-equal-endpoints")
+        elif h.tag == 41:
+            live = next((term for face, term in zip(h.args[::2], h.args[1::2])
+                         if closed_face(face) is True), None)
+            if live is None:
+                raise Unsupported("no statically true system face")
+            f = emit(live)
+            self.interpretations.add("core:system-true-face")
         elif h.tag == 52:
             ext, payload = h.value
             if ext == "nat" and len(payload) <= 256 and not payload.endswith(b"\x00"):

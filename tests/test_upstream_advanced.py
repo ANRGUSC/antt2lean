@@ -115,3 +115,11 @@ class UpstreamAdvanced(unittest.TestCase):
             self.assertEqual(sum(r["status"] in {"definition", "inductive"} for r in rows.values()), 87)
             self.assertEqual(rows["lem"]["status"], "unsupported")
             self.assertIn("core tag 20", rows["lem"]["reason"])
+
+    def test_ground_v_reduces_only_live_endpoint(self):
+        with TemporaryDirectory() as d:
+            _, rows = self.replay(Path(d), "universe/VinVprojBoxAndCapOfTypes")
+            for n in ("vinAtOne", "vprojAtOne"):
+                self.assertEqual(rows[n]["status"], "definition", rows[n])
+            for n in ("atVinAtOne", "atVprojAtOne"):
+                self.assertEqual(rows[n]["status"], "proof_term", rows[n])
