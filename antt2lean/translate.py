@@ -830,11 +830,25 @@ def translate(e, names, lean="lean", timeout=180, reprove=True):
     source, deps, fail = screen(rows, lean, timeout)
     retry = fail.keys() & fallback.keys()
     if retry:
+        original = {c.name: c for c in rows if c.name in retry}
+        rows = [fallback[c.name] if c.name in retry else c for c in rows]
+        source, deps, fail = screen(rows, lean, timeout)
+
+        # A batch may reject an otherwise correct source term because a referenced
+        # declaration failed earlier in that batch. Once replacements have made
+        # those declarations available, give rejected replacements their own
+        # original bodies back. Keep even the successful first set of replacements
+        # intact, and adopt this retry only if it loses no accepted declaration.
+        restore = fail.keys() & original.keys()
+        if restore:
+            restored = [original[c.name] if c.name in restore else c for c in rows]
+            new_source, new_deps, new_fail = screen(restored, lean, timeout)
+            if new_fail.keys() <= fail.keys():
+                source, deps, fail = new_source, new_deps, new_fail
+                retry -= restore - fail.keys()
         for result in results:
             if result.get("lean") in retry:
                 result["status"] = "reproved"
-        rows = [fallback[c.name] if c.name in retry else c for c in rows]
-        source, deps, fail = screen(rows, lean, timeout)
     for result in results:
         if result["status"] != "unsupported":
             n = result["lean"]

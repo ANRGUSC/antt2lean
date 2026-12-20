@@ -123,3 +123,24 @@ rows recovered 27 kernel proofs; the two remaining cases depend on
 datatype translations that still fail (a phantom level and a very large
 universe). This targeted result is separate from the 507/536 frozen
 whole-corpus statistic above.
+
+## Frozen native follow-up and a recovered proof dependency regression
+
+The larger follow-up is pinned to Git tree
+`9b595954e954ede6668975edec23fba2b03e31c9`. The same 3,654 declarations
+match by name and source declaration digest against the 1,118-acceptance
+baseline. Lean accepted 1,587 on that snapshot: 987 synthesized reproofs,
+265 translated proof terms, 291 definitions, 27 inductive groups, and
+17 records. That is 471 new acceptances and two prior acceptances lost
+in that particular frozen run. These are separate classifications, not
+a full-language coverage percentage or a semantic preservation theorem.
+
+The two losses, `std.Nat.mod-suc` and `std.Nat.mul-add-div_right`,
+both occur when a source proof body references a theorem that takes a
+later replay pass to establish. Once the dependency's replacement proof
+has passed Lean, the translator now gives the original dependent body
+one further attempt, without discarding other accepted rows. Both
+original source proofs replay on the same stored export in a focused
+`--prefix std.Nat` rerun. The 1,587 figure remains the unadjusted
+result of the identified snapshot, not a count extrapolated from the
+focused rerun.
