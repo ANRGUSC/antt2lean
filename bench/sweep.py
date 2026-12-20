@@ -11,16 +11,23 @@ from antt2lean.export import Export
 from antt2lean.translate import translate
 
 DEFAULT = [
-    "std.Nat",
     "std.Bool",
-    "std.Option",
-    "std.List.Defs",
-    "std.List.Basic",
-    "native.Nat",
     "native.Bool",
     "native.List",
-    "native.Bits",
+    "std.List.Defs",
+    "std.Option",
+    "native.Nat",
+    "std.Nat",
     "native.Gcd",
+    "native.Bits",
+    "std.List",
+    "std.List.Basic",
+    "std.List.Membership",
+    "std.Logic",
+    "std.Path",
+    "native.Numerals",
+    "native.OmegaExamples",
+    "native.Examples",
 ]
 
 
