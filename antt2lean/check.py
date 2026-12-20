@@ -176,7 +176,7 @@ def render(rows):
 
 def check_file(path, lean="lean", timeout=180):
     result = subprocess.run(
-        [lean, "-j2", "--json", str(path)],
+        [lean, "-j2", "-s", "32768", "--json", str(path)],
         capture_output=True,
         text=True,
         timeout=timeout,

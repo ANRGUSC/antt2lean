@@ -30,6 +30,18 @@ class UpstreamAdvanced(unittest.TestCase):
         lean, rows = translate(e, list(e.items)[7:])
         return lean, {result["name"]: result for result in rows}
 
+    def test_original_dependent_twin_fixture_is_measured(self):
+        with TemporaryDirectory() as d:
+            _, rows = self.replay(
+                Path(d), "evaluation/FunctionsEqualAtOneTypeAreNotTakenForEqualAtAnotherTwin"
+            )
+            self.assertEqual(len(rows), 13)
+            self.assertEqual(
+                {status: sum(r["status"] == status for r in rows.values())
+                 for status in {r["status"] for r in rows.values()}},
+                {"inductive": 5, "definition": 8},
+            )
+
     def test_original_inductives(self):
         with TemporaryDirectory() as d:
             tmp = Path(d)

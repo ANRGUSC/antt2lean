@@ -144,3 +144,25 @@ original source proofs replay on the same stored export in a focused
 `--prefix std.Nat` rerun. The 1,587 figure remains the unadjusted
 result of the identified snapshot, not a count extrapolated from the
 focused rerun.
+
+
+## All original upstream accepted core fixtures
+
+A separate stress sweep used the original pinned exporter for all 1,116
+fixtures, with no source export failures on either revision. On translator
+tree `cae00eaba684df01bc6f0d09492aaa79bc435489`, 5,168 rows match the
+baseline by fixture, declaration name and source digest. Accepted rows
+rose from 1,198 to 1,905, with 707 gains and no losses on those matched
+rows. Lean also accepted 1,299 of 1,341 separately emitted original point
+computation rules. These rules do not increase the declaration totals.
+
+The shared comparison has two explicit exclusions. The baseline and
+that intermediate tree could not decode the deep closure fixture; it now
+has 87 accepted rows out of 88 (one unsupported interval). The
+intermediate tree also overflowed Lean's default worker stack on the
+original dependent-twin fixture (baseline 7 of 13). A focused replay of
+the updated translator accepts all 13 on an explicitly bounded 32 MiB
+Lean worker stack. Both original stress fixtures also pass the two AnTT
+checker kernels; no source or theorem was edited. Replay a generated
+large Lean file with `lean -s 32768 Translated.lean` if the default worker
+stack does not suffice.
