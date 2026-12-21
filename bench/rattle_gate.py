@@ -4,8 +4,12 @@ import argparse
 import json
 from pathlib import Path
 
-ACCEPTED = {"definition", "structure", "inductive", "proof_term"}
-PROOF_NAMES = {"same_some", "same_found"}
+PROOF_NAMES = {"same_some", "same_found", "both_true", "unless_true", "not_none", "guarded"}
+REQUIRED_RULES = {
+    "same_or_not": {"core:linear-certificate", "Prim.Native.Nat.Arith.clash"},
+    "below_or_beyond": {"core:linear-certificate", "Prim.Native.Nat.Arith.follows"},
+    "not_none": {"core:constructor-discrimination"},
+}
 CASE_NAMES = {
     "by_test", "test_of", "of_cond", "either_way", "same_or_not",
     "below_or_beyond", "both_true", "either_true", "unless_true",
@@ -23,13 +27,16 @@ def check(report):
         raise ValueError("Rattle cases selection differs from the pinned source population")
     if any(row["status"] == "reproved" for row in report["items"]):
         raise ValueError("Unexpected synthesized proof in the original-proof replay")
-    for name in sorted(PROOF_NAMES):
-        if selected[prefix + name] != "proof_term":
-            raise ValueError(f"Original Rattle proof no longer replays: {name}")
-    n = sum(status in ACCEPTED for status in selected.values())
-    if n < 11:
-        raise ValueError(f"Rattle acceptance fell below 11/15: got {n}/15")
-    return n
+    for row in rows:
+        name = row["name"].removeprefix(prefix)
+        status = "proof_term" if name in PROOF_NAMES else "definition"
+        if row["status"] != status:
+            raise ValueError(f"Original Rattle {status} no longer replays: {name}")
+        if row.get("axioms") != []:
+            raise ValueError(f"Expected an empty axiom audit: {name}")
+        if not REQUIRED_RULES.get(name, set()) <= set(row.get("set_level_interpretations", ())):
+            raise ValueError(f"Missing original witness interpretation: {name}")
+    return len(rows)
 
 
 def main():

@@ -1,0 +1,29 @@
+-- A frame carries a type-level count. Check that walking its payload
+-- always recovers the count, even when a reading itself is zero.
+data Count : Type 0 where
+  zero : Count
+  next : Count → Count
+
+data Frame : Count → Type 0 where
+  empty : Frame zero
+  sample : (n : Count) → Count → Frame n → Frame (next n)
+
+observed : (n : Count) → Frame n → Count
+observed = λ n frame. elim Frame {0} (λ k _. Count)
+  zero (λ k reading rest count. next count) n frame
+
+data Same (before : Count) : Count → Type 0 where
+  agrees : Same before before
+
+lift : (a b : Count) → Same a b → Same (next a) (next b)
+lift = λ a b proof. elim Same {0} a (λ k _. Same (next a) (next k)) agrees b proof
+
+lengthWitness : (n : Count) → (f : Frame n) → Same (observed n f) n
+lengthWitness = λ n f. elim Frame {0}
+  (λ k xs. Same (observed k xs) k)
+  agrees
+  (λ k reading rest ih. lift (observed k rest) k ih)
+  n f
+
+pair : Frame (next (next zero))
+pair = sample (next zero) zero (sample zero (next zero) empty)

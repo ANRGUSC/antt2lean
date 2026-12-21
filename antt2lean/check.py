@@ -20,8 +20,21 @@ universe u v
 -- A set-level interpretation of propositional truncation. Nonempty keeps
 -- the witness inaccessible computationally, and the lifts preserve Type u.
 abbrev AnttTrunc (A : Type u) : Type u := ULift.{u, 0} (PLift (Nonempty A))
+abbrev AnttMaps (A : Sort u) (B : Sort v) := PProd (A → B) (B → A)
+-- PSigma would put (a : A) × (f a = g a) in the universe of A alone.
+-- Keep the universe of the equality's carrier as well, as AnTT does.
+structure AnttPathPair (A : Sort u) (B : A → Sort v) (f g : ∀ a, B a) :
+    Sort (max 1 u v) where
+  fst : A
+  snd : f fst = g fst
 theorem anttCongrArg {A : Sort u} {B : Sort v} {a b : A}
     (e : a = b) (f : A → B) : f a = f b := congrArg f e
+def anttTransport {A : Sort u} {a b : A}
+    (e : a = b) (f : A → Sort v) (x : f a) : f b := Eq.ndrec (motive := f) x e
+theorem anttBranch {A : Sort u} {B : Sort v} {P : Prop}
+    (f : (A → PLift P) → (B → PLift P) → PLift P)
+    (l : A → P) (r : B → P) : P :=
+  (f (fun x => PLift.up (l x)) (fun y => PLift.up (r y))).down
 structure RowCell (label : String) (A : Sort u) (rest : A → Sort v) : Sort (max 1 u v) where
   value : A
   next : rest value
@@ -62,6 +75,15 @@ partial def projectRow (expr : Expr) (name : Name) : MetaM Expr := do
    else projectRow (← mkProjection expr `next) name
  else
    throwError "structural row has no field {name}"
+syntax "anttPair%[" term "," term "]" : term
+open Lean Elab Term Meta in
+elab_rules : term <= expected
+ | `(anttPair%[$a,$b]) => do
+   let t ← whnf expected
+   let body ← if t.isAppOf ``And then `(And.intro $a $b)
+              else if t.isAppOf ``Iff then `(Iff.intro $a $b)
+              else `({ fst := $a, snd := $b })
+   elabTermEnsuringType body expected
 open Lean in
 elab "anttProj%[" f:ident "," raw:ident "](" t:term ")" : term => do
  let expr ← Elab.Term.elabTerm t none
@@ -73,6 +95,10 @@ elab "anttProj%[" f:ident "," raw:ident "](" t:term ")" : term => do
    Meta.mkAppM ``And.left #[expr]
  else if ty.isAppOf ``And && field == `snd then
    Meta.mkAppM ``And.right #[expr]
+ else if ty.isAppOf ``Iff && field == `fst then
+   Meta.mkAppM ``Iff.mp #[expr]
+ else if ty.isAppOf ``Iff && field == `snd then
+   Meta.mkAppM ``Iff.mpr #[expr]
  else
    Meta.mkProjection expr field
 open Lean in
@@ -92,12 +118,60 @@ def antDecRec {A : Sort u} {m : AnttDec A → Sort v}
  | .yes x => y x
  | .no x => n x
 universe w
+theorem anttCongr₂ {A : Sort u} {B : Sort v} {C : Sort w}
+    {a a' : A} {b b' : B} (p : a = a') (q : b = b') (f : A → B → C) :
+    f a b = f a' b' := by cases p; cases q; rfl
 def psumRec {A : Sort u} {B : Sort v} {m : PSum A B → Sort w}
     (l : ∀ a, m (.inl a)) (r : ∀ b, m (.inr b)) : (s : PSum A B) → m s
  | .inl a => l a
  | .inr b => r b
+def natMaxSplit (a b : Nat) (G : Sort u)
+    (le : a ≤ b → Nat.max a b = b → G) (lt : b < a → Nat.max a b = a → G) : G :=
+  if h : a ≤ b then le h (if_pos h) else lt (Nat.lt_of_not_ge h) (if_neg h)
+theorem natCompare (a b : Nat) :
+    match compare a b with
+    | .lt => a < b
+    | .eq => a = b
+    | .gt => b < a := by
+  change match (if a < b then Ordering.lt else if a = b then .eq else .gt) with
+    | .lt => a < b
+    | .eq => a = b
+    | .gt => b < a
+  by_cases h : a < b
+  · rw [if_pos h]; exact h
+  · rw [if_neg h]
+    by_cases e : a = b
+    · rw [if_pos e]; exact e
+    · rw [if_neg e]; exact Nat.lt_of_le_of_ne (Nat.le_of_not_gt h) (Ne.symm e)
+theorem natCompareEq (a b : Nat) (p : compare a b = Ordering.eq) : a = b := by
+  have h := natCompare a b
+  rw [p] at h
+  exact h
+theorem natCompareLt (a b : Nat) (p : compare a b = Ordering.lt) : a < b := by
+  have h := natCompare a b
+  rw [p] at h
+  exact h
+theorem natCompareGt (a b : Nat) (p : compare a b = Ordering.gt) : b < a := by
+  have h := natCompare a b
+  rw [p] at h
+  exact h
 def natLeCases (a b : Nat) (G : Sort u) (le : a ≤ b → G) (lt : b < a → G) : G :=
  if h : a ≤ b then le h else lt (Nat.lt_of_not_ge h)
+theorem natLeBy {a b c d : Nat} (p : a = c) (q : b = d) (h : c ≤ d) : a ≤ b :=
+  p.symm ▸ q.symm ▸ h
+-- AnTT's order is inductive data. Here it eliminates only into Prop.
+theorem natLeRec (m : (n k : Nat) → n ≤ k → Prop)
+    (z : (k : Nat) → m 0 k (Nat.zero_le k))
+    (s : (n k : Nat) → (p : n ≤ k) → m n k p → m n.succ k.succ (Nat.succ_le_succ p)) :
+    (n k : Nat) → (p : n ≤ k) → m n k p
+  | 0, k, _ => z k
+  | n+1, 0, p => False.elim (Nat.not_lt_zero n p)
+  | n+1, k+1, p => s n k (Nat.le_of_succ_le_succ p) (natLeRec m z s n k (Nat.le_of_succ_le_succ p))
+def orderingRec {m : Ordering → Sort u} (l : m .lt) (e : m .eq) (g : m .gt) :
+    (o : Ordering) → m o
+ | .lt => l
+ | .eq => e
+ | .gt => g
 def listRec {A : Type u} {m : List A → Sort v} (z : m []) (s : ∀ a l, m l → m (a :: l)) : (l : List A) → m l
  | [] => z
  | a :: l => s a l (listRec z s l)
@@ -170,6 +244,9 @@ class Candidate:
 
 def render(rows):
     lines = HEADER.splitlines()
+    if any("AnttLinear." in c.code for c in rows):
+        from .linear import HEADER as linear_header
+        lines.extend(linear_header.splitlines())
     lookup = {}
     for c in rows:
         audits = [f"#print axioms {n}" for n in (c.name, *c.additional_audits)]
