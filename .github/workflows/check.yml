@@ -104,6 +104,13 @@ jobs:
         with:
           name: std-nat-originals
           path: build/std-nat
+      - name: Reconstruct sealing equations and verify ownership for both cohorts
+        run: python3 -m bench.seal_closure native.bin build/std-nat rattle-lists.bin build/rattle-lists build/seals
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-certificates
+          path: build/seals
       - name: Measure frozen NatType consumers with checked dependencies
         run: python3 -m bench.native_nat_type native.bin build/native-nat-type
       - uses: actions/upload-artifact@v4

@@ -1,9 +1,10 @@
 """A set-level interpretation of resolved AnTT declarations in Lean."""
 import re
 
-from . import linear
+from . import linear, truncation
 from .data import declaration, split
-from .export import Term
+from .export import Invalid, Term
+from .seals import validate_seal
 from .check import Candidate, screen
 
 
@@ -458,6 +459,7 @@ class Renderer:
         self.original_names = frozenset(original_names)
         self.known = set(known)
         self.local_data = set()
+        self.quotient_truncation = False
         self.recursive_scope = False
         self.local_eliminators = set()
         self.branchers = set()
@@ -781,7 +783,13 @@ class Renderer:
         elif h.tag == 36 and len(h.args) == 1:
             body = h.args[0]
             hole = f"pcong{len(ctx)}"
-            if body.tag == 43 and len(body.args) == 8 and body.args[0] != body.args[1]:
+            head, parts = body.spine()
+            if (self.quotient_truncation and head.tag == 17 and head.value == truncation.SQUASH
+                    and len(head.levels) == 1 and len(parts) == 4 and parts[3] == Term(1, 0)):
+                # No other argument may depend on the bound interval.
+                f = app(at_levels("anttSquash", head.levels), *(at(a, None) for a in parts[:3]))
+                self.interpretations.add(truncation.FAMILY)
+            elif body.tag == 43 and len(body.args) == 8 and body.args[0] != body.args[1]:
                 f = self.path_square(body, ctx)
             elif (context := path_application_context(body, hole, self.budget)) is not None:
                 path, motive = context
@@ -945,6 +953,9 @@ class Renderer:
                 f = ident(name) if self.recursive_scope else at_levels(ident(name), h.levels)
             elif name in self.original_names and name not in self.known:
                 raise Unsupported("original declaration unavailable: " + name)
+            elif self.quotient_truncation and name == truncation.FAMILY:
+                f = at_levels("AnttQuotTrunc", h.levels)
+                self.interpretations.add(name)
             elif (name in ("Prim.Unit", "Prim.tt") and len(h.levels) == 1
                   and name not in self.original_names):
                 k, offsets = h.levels[0]
@@ -1026,6 +1037,9 @@ class Renderer:
                 raise Unsupported("unmapped " + name)
         elif h.tag == 15:
             family, ctor = h.value
+            if self.quotient_truncation and h.value == truncation.POINT and len(h.args) == 1:
+                self.interpretations.add(family)
+                return app("anttTruncate", *(emit(a) for a in h.args + args))
             if (family in self.original_names and family not in self.known
                     and family not in self.local_data):
                 raise Unsupported("original constructor family unavailable: " + family)
@@ -1060,6 +1074,16 @@ class Renderer:
                 raise Unsupported("constructor " + str(h.value))
             self.interpretations.add(family)
             args = h.args + args
+        elif h.tag == 14 and h.value == truncation.FAMILY and self.quotient_truncation:
+            if len(args) < 5 or args[1].tag != 7 or len(h.levels) != 2:
+                raise Unsupported("expected saturated nondependent truncation elimination")
+            # Rendering with a forbidden binder checks constancy. In particular,
+            # a variable in the motive cannot be mistaken for a constant.
+            target = at(args[1].args[0], None)
+            f = app(at_levels("anttTruncRec", h.levels), emit(args[0]), target,
+                    emit(args[2]), emit(args[3]), emit(args[4]))
+            args = args[5:]
+            self.interpretations.add(truncation.FAMILY)
         elif h.tag == 14:
             f = {
                 "Prim.Dec": "@antDecRec",
@@ -1201,11 +1225,13 @@ def negative_path(sig, body, negation):
     return ty, reduced
 
 
-def _candidates(e, names, reprove, original_names):
+def _candidates(e, names, reprove, original_names, *, quotient_truncation=False):
     """Render from the export before screening. Results are populated after Lean runs."""
     original_names = frozenset(original_names)
-    if original_names:
+    if original_names or quotient_truncation:
         names = tuple(names)
+        if quotient_truncation:
+            truncation.validate(e, names, original_names)
         missing = original_names.difference(names)
         if missing:
             raise ValueError("originals outside translation selection: " + str(sorted(missing)))
@@ -1229,10 +1255,16 @@ def _candidates(e, names, reprove, original_names):
                 raise Unsupported(
                     "depends on assumptions: " + str(sorted(e.assumptions[name]))
                 )
+            if quotient_truncation and name == truncation.FAMILY:
+                rows.append(truncation.MODEL)
+                result.update(lean=truncation.MODEL.name, status="interpretation",
+                              set_level_interpretations=[name])
+                continue
             if item.kind in (2, 3):
                 lname = ident(name)
                 kind = "inductive" if item.kind == 2 else "structure"
                 data_renderer = Renderer(known, kernel_only, original_names)
+                data_renderer.quotient_truncation = quotient_truncation
                 generated = declaration(item, data_renderer)
                 if original_names.intersection(data_renderer.interpretations):
                     raise Unsupported("interpretation conflicts with an original declaration")
@@ -1264,6 +1296,19 @@ def _candidates(e, names, reprove, original_names):
             sig = item.signature()
             original = item
             active = []
+            # An explicit proof binder on an unfolding is discharged only
+            # after checking the entire source seal and its bound. The same
+            # active permission is used when rendering the sealed declaration.
+            if (name.endswith(".@unfolding") and item.form == "antt def iface"
+                    and sig.tag == 6 and sig.args[0].tag == 29):
+                try:
+                    link = validate_seal(e, name.removesuffix(".@unfolding"))
+                except Invalid as ex:
+                    raise Unsupported("invalid guarded unfolding: " + str(ex)) from ex
+                if link.condition is None:
+                    raise Unsupported("missing unfolding permission")
+                active.append(link.condition)
+                sig = sig.args[1]
             helper = re.search(r"\.@call-[0-9]+$", name) is not None
             if helper and item.form == "antt def iface":
                 while sig.tag == 6 and sig.args[0].tag == 29:
@@ -1314,12 +1359,15 @@ def _candidates(e, names, reprove, original_names):
                 return t
 
             r = Renderer(known, kernel_only, original_names)
+            r.quotient_truncation = quotient_truncation
             r.local_eliminators = eliminators
             r.branchers = branchers
             r.direct_recursors = direct_recursors
             r.recursor_parameters = recursor_parameters
             r.guarded_helpers = guarded_helpers
             r.active_guards = active
+            if active and name.endswith(".@unfolding"):
+                r.interpretations.add("core:guarded-unfolding")
             if active and helper:
                 result["helper_guards"] = [g.value for g in active]
                 r.interpretations.add("core:guarded-helper")
@@ -1391,13 +1439,15 @@ def _candidates(e, names, reprove, original_names):
     return rows, results, fallback
 
 
-def translate(e, names, lean="lean", timeout=180, reprove=True, *, original_names=()):
+def translate(e, names, lean="lean", timeout=180, reprove=True, *, original_names=(),
+              quotient_truncation=False):
     """Use the exported declarations for original_names, even when mappings exist.
 
     For those names refuse replacement proofs, missing dependencies and absent
     eliminators. This choice is local to the translation, not a registry edit.
     """
-    rows, results, fallback = _candidates(e, names, reprove, original_names)
+    rows, results, fallback = _candidates(e, names, reprove, original_names,
+                                         quotient_truncation=quotient_truncation)
     source, deps, fail = screen(rows, lean, timeout)
     retry = fail.keys() & fallback.keys()
     if retry:
@@ -1433,6 +1483,10 @@ def _record_checks(results, deps, fail):
                 result.update(status="lean_failed", reason=fail[n])
             else:
                 result["axioms"] = deps["Antt." + n]
+                if result["status"] == "interpretation":
+                    result["model_axioms"] = {
+                        method: deps["Antt." + method] for method in truncation.MODEL.additional_audits
+                    }
                 if len(result.get("families", ())) > 1:
                     result["family_axioms"] = {
                         family: deps["Antt." + ident(family)] for family in result["families"]

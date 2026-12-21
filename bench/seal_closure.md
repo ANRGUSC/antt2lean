@@ -1,0 +1,66 @@
+# Dependency coverage with checked seal metadata
+
+Run the two ordinary benchmarks first. Use the pinned exports and the same
+revision of the translator for every command.
+
+```sh
+python3 -m bench.std_nat_original native.bin build/std-nat
+python3 -m antt2lean rattle-lists.bin --prefix RattleLists. --with-dependencies --no-reprove --timeout 600 --out build/rattle-lists
+python3 -m bench.seal_closure native.bin build/std-nat rattle-lists.bin build/rattle-lists build/seals
+```
+
+The last command writes one standalone Lean file and one JSON report per
+cohort. Recheck either file with `lean -j2 -s 32768 build/seals/std-nat.lean`
+or `lean -j2 -s 32768 build/seals/rattle-lists.lean`. The JSON includes every
+target, its dependency count, missing non-symbol rows, symbols, missing owners,
+recorded interpretations and the names of the generated certificate theorems.
+
+## Comparison on the original 5f7f6b6 reports
+
+| Cohort | Accepted | Closed | Strict | With seal evidence | Tokens covered |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Direct std.Nat | 172/280 | 70/280 | 44/280 | 169/280 | 100 |
+| RattleLists | 96/96 | 0/96 | 0/96 | 41/96 | 43 |
+
+The last two columns are new. The first three retain the ordinary definitions.
+Accepted means an audited original translation at the target. Closed requires
+the same for all dependencies. Strict additionally excludes every recorded
+interpretation. The separate seal measure allows validated metadata for a
+symbol, keeps every dependency in the population and requires its actual
+owner and unfolding to pass in the **same target closure**. This measure can
+include named and core interpretations. The per-target list in
+`seal_minima.json` prevents an unrelated gain from hiding a regression.
+
+## What the check establishes
+
+1. Recompute the full graph from the pinned target roster and the exporter's
+   dependency edges. Freeze names, digests of both messages, admissions, kinds
+   and dependencies across that graph. Validate all seal triples, including
+   unsuccessful translations. Check the bound, exact guard, canonical owner,
+   unfolding name, level substitution, permission argument, result type and
+   guarded lambda. A shared guard references an existing owner. For example,
+   `Prim.Native.Nat.@{max}` belongs to `Prim.Native.Nat.max`, while the three
+   reduction laws also reference the guard. Identical message pairs alone
+   cannot establish identity.
+2. Regenerate candidate text from the pinned export with reproof disabled.
+   Use the original failure list to omit failed candidates. Require byte
+   equality to the saved Lean file and replay **only the fresh source**.
+   Check every reported row against the regenerated one and fresh axiom
+   results. Failure diagnostics select omissions and are not independently
+   reproduced. Omitted declarations cannot count toward a closure.
+3. Follow the positive unsealing construction in the pinned upstream
+   `antt/docs/kernel/sealed.md`. The model in `Seal.lean` proves that assigning
+   true to every symbol respects each bound in the supported fragment
+   (top, atom and conjunction). Under this assignment a sealed value's
+   conditional equation is equivalent to equality with its opened body.
+   Instantiate the equation for every counted seal using its actual Lean
+   value and unfolding at all declared universes. Require empty axiom reports.
+   Compare elaborated type and body expressions too. Proof irrelevance alone
+   would accept two different proofs of a single proposition.
+
+This checks a set-level interpretation of the permission fragment. It relies
+on the pinned AnTT exporter and kernel, native rules and the translator's
+interpretations of the surrounding terms. It does not prove general cubical
+soundness, reflect equality back into AnTT, or make a symbol a Lean term
+declaration. A successful seal certificate changes neither the ordinary
+closure gate nor `--original-closure`.
