@@ -77,6 +77,38 @@ jobs:
       - name: Replay original Rattle compiler cases without reproof
         run: |
           upstream/antt/target/release/antt-export --natives -o rattle-lists.bin upstream/rattle/compiler/base/lists/src
+          python3 - <<'PY'
+          import json
+          from antt2lean.export import Export, Invalid
+
+          e = Export.read("rattle-lists.bin")
+          required = {"RattleLists.Cases." + n for n in (
+              "same_or_not", "below_or_beyond", "not_none", "guarded")}
+          assert required <= e.items.keys()
+          dependencies = {d for n in required for d in e.items[n].mentions
+                          if d.rsplit(".", 1)[-1] in {"both_ways", "follows"}}
+
+          def shape(term, depth=8):
+              data = [term.tag]
+              if term.value is not None:
+                  data.append(term.value)
+              if term.levels:
+                  data.append({"levels": term.levels})
+              if term.args:
+                  data.append([shape(t, depth - 1) for t in term.args] if depth else "...")
+              return data
+
+          print("original proof export SHA256:", e.digest)
+          for n in sorted(required | dependencies):
+              item = e.items[n]
+              row = {"name": n, "digests": item.digests(), "admission": item.admission,
+                     "assumptions": sorted(e.assumptions[n]), "mentions": item.mentions}
+              try:
+                  row.update(signature=shape(item.signature()), body=shape(item.body()))
+              except Invalid as exc:
+                  row["decode_error"] = str(exc)
+              print(json.dumps(row, ensure_ascii=True, default=repr))
+          PY
           python3 -m antt2lean rattle-lists.bin --prefix RattleLists.Cases. \
             --with-dependencies --no-reprove --partial --out build/rattle-cases
           lean build/rattle-cases/Translated.lean
