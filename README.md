@@ -55,6 +55,9 @@ retains all 3,654 targets and gives a dependency path to a blocking example
 for each unclosed target. Lean checks 1,006 original bodies, 455
 ordinary dependency closures and 346 interpretation-free closures. With
 [checked seal evidence](bench/seal_census.md), 1,002 targets qualify.
+A separate [set interpretation of the same graph](bench/set_census.md)
+qualifies 1,887 original bodies with opened seal evidence. Its eight named
+models are excluded from that count.
 The [native equivalence graph](bench/native_nat_over.md) checks the twelve
 field applications of `nat_over` separately. These results leave general
 higher paths and opacity preservation open.

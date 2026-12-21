@@ -146,3 +146,11 @@ jobs:
             build/native-nat-over
             build/sub
             build/upstream-fixtures
+      - name: Check the full optional set interpretation
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 -m bench.set_census native.bin build/joint-model
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: full-set-interpretation
+          path: build/joint-model
