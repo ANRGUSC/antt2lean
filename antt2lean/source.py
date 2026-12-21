@@ -18,7 +18,7 @@ def run(cmd, **kwargs):
         )
 
 
-def library(src, exporter="antt-export", natives=False):
+def library(src, exporter="antt-export", natives=False, *, cwd=None):
     """Elaborate a complete library. src is its source root."""
     with TemporaryDirectory() as tmp:
         out = Path(tmp) / "items.bin"
@@ -28,14 +28,37 @@ def library(src, exporter="antt-export", natives=False):
                 *(["--natives"] if natives else []),
                 "-o",
                 out,
-                Path(src).resolve(),
-            ]
+                Path(src).resolve() if cwd is None else src,
+            ],
+            cwd=cwd,
         )
         return Export.read(out)
 
 
-def module(text, root, *, both=False, name="sample"):
-    """Elaborate one self-contained AnTT module against std and native."""
+def core(data, root, *, both=False):
+    """Check and export exactly the same core input with a stable session name."""
+    tools = Path(root).resolve() / "target/release"
+    with TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        name = "input.core.antt"
+        (d / name).write_bytes(data)
+        if both:
+            run([tools / "antt-core", "--kernel", "both", name], cwd=d)
+        run([tools / "antt-export", "-o", "items.bin", name], cwd=d)
+        return Export.read(d / "items.bin")
+
+
+def module(text, root, *, both=False, name="sample", extensions=("nat",)):
+    """Elaborate one self-contained AnTT module with explicit native extensions."""
+    supported = ("nat", "char", "string")
+    required = set(extensions)
+    if required.difference(supported):
+        raise ValueError("unsupported module native extension")
+    if "string" in required:
+        required.add("char")
+    if "char" in required:
+        required.add("nat")
+    natives = [ext for ext in supported if ext in required]
     root = Path(root).resolve()
     tools = root / "target" / "release"
     with TemporaryDirectory() as tmp:
@@ -50,7 +73,7 @@ def module(text, root, *, both=False, name="sample"):
                         "std": str(root / "lib"),
                         "native": str(root / "lib/native"),
                     },
-                    "native-extensions": ["nat"],
+                    "native-extensions": natives,
                 }
             )
         )
@@ -66,10 +89,11 @@ def module(text, root, *, both=False, name="sample"):
                     tools / "antt-core",
                     "--kernel",
                     "both",
-                    "--allow-native-ext",
-                    "nat",
+                    *(["--allow-native-ext", ",".join(natives)] if natives else []),
                     cache,
                 ],
                 cwd=d,
             )
-        return library(d / "src", tools / "antt-export", True)
+        # The exporter records its input spelling. Avoid a fresh random path
+        # in the export digest each time an identical module is checked.
+        return library("src", tools / "antt-export", bool(natives), cwd=d)

@@ -1,0 +1,8 @@
+coe0 : (A : Type 0) → A → A
+coe0 = λ A a. coe 0 0 (_. A) a
+
+com1 : (A : Type 0) → A → A
+com1 = λ A a. hcom 1 1 A [] a
+
+proof : (A : Type 0) (a : A) → Path A (coe0 A a) (com1 A a)
+proof = λ A a. ⟨_⟩ a

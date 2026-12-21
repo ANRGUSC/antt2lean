@@ -7,6 +7,7 @@ import sys
 from antt2lean.export import Export
 from antt2lean.translate import translate
 from .sweep import DEFAULT
+from .features import inventory
 
 OK = ('definition','structure','inductive','proof_term','reproved')
 
@@ -48,7 +49,7 @@ def main():
     meta['with_success'] = sum(d['accepted']>0 for d in details.values())
     meta['failure_reasons'] = Counter(r['reason'].splitlines()[0][:120] for r in total if r.get('reason')).most_common(15)
     print('summary',json.dumps(meta),flush=True)
-    for file,data in [('summary',meta),('namespaces',details),('rows',total)]:
+    for file,data in [('summary',meta),('namespaces',details),('rows',total),('features',inventory(e,total))]:
         (out/(file+'.json')).write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')
 
 

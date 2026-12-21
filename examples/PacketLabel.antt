@@ -1,0 +1,8 @@
+from Prim.Native.String use String, len
+from std.Path use refl, ◌≡◌
+
+abbrev pub payload : String
+payload = "aé💡z"
+
+pub bytes : len payload ≡ 8
+bytes = refl

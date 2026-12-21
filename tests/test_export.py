@@ -5,6 +5,14 @@ from antt2lean.export import Export, Reader, Invalid
 
 
 class ParserTests(unittest.TestCase):
+    def test_deep_checked_term_shape(self):
+        depth = 2500
+        source = Reader(bytes([7]) * depth + bytes([1, 0, 0, 0, 0, 255])).root()
+        for _ in range(depth):
+            self.assertEqual(source.tag, 7)
+            source = source.args[0]
+        self.assertEqual(source.tag, 1)
+
     def test_backref(self):
         root = Reader(bytes.fromhex("0801000000000001000000ff")).root()
         self.assertIs(root.args[0], root.args[1])
