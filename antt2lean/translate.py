@@ -205,7 +205,8 @@ register("native.Nat", {"le_refl": "Nat.le_refl", "sub-le": "Nat.sub_le"})
 register("Prim.Native.Nat.Arith", {"le_cases": "natLeCases"})
 register("native.Rat.Dec", {"T": "({0} = true)"})
 register("Prim", {"IsProp": "(@Subsingleton {0})",
-                  "IsSet": "(∀ (x y : {0}), Subsingleton (x = y))"})
+                  "IsSet": "(∀ (x y : {0}), Subsingleton (x = y))",
+                  "∥◌∥₁": "AnttTrunc"})
 register("Prim.Native.Nat", {"Ordering": "Ordering", "compare": "(compare {0} {1})"})
 register(
     "native.Compare",
@@ -540,7 +541,12 @@ class Renderer:
             first = emit(h.args[0])
             try:
                 second = at(h.args[1], None)
-                f = f"(Prod {first} {second})"
+                if isprop(h.args[1]):
+                    # A nondependent proof field is still a Sort-valued
+                    # field; Prod only accepts Type-valued arguments.
+                    f = f"(PSigma (fun ({x} : {first}) => {second}))"
+                else:
+                    f = f"(Prod {first} {second})"
             except Unsupported as err:
                 if str(err) != "unsupported dependent field":
                     raise
