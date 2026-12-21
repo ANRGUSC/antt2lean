@@ -145,3 +145,17 @@ class Terms(unittest.TestCase):
         ):
             with self.assertRaises(Unsupported):
                 Renderer().term(Term(36, args=(bad_body,)), ("f", "g", "p"))
+
+    @unittest.skipUnless(shutil.which("lean"), "Lean required")
+    def test_projection_congruence_checks_in_lean(self):
+        path = Term(37, args=(Term(1, 1), Term(1, 0)))
+        expr = Term(36, args=(Term(11, "fst", (path,)),))
+        renderer = Renderer()
+        emitted = renderer.term(expr, ("p",))
+        sig = "{a b : Nat × Nat} (p : a = b)"
+        _, audited, failed = screen([
+            Candidate("good", f"theorem good {sig} : a.fst = b.fst := {emitted}", "test"),
+            Candidate("bad", f"theorem bad {sig} : a.fst = b.snd := {emitted}", "negative"),
+        ])
+        self.assertEqual(set(failed), {"bad"}, failed)
+        self.assertEqual(audited["Antt.good"], [])

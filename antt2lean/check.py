@@ -17,6 +17,8 @@ set_option maxRecDepth 4096
 set_option linter.unusedVariables false
 namespace Antt
 universe u v
+theorem anttCongrArg {A : Sort u} {B : Sort v} {a b : A}
+    (e : a = b) (f : A → B) : f a = f b := congrArg f e
 structure RowCell (label : String) (A : Sort u) (rest : A → Sort v) : Sort (max 1 u v) where
   value : A
   next : rest value

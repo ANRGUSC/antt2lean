@@ -368,13 +368,15 @@ PROPS = {
 
 
 def path_application_context(body, hole):
-    """Abstract one and the same p@i through a binder-free application tree."""
+    """Abstract one and the same p@i through binder-free applications and projections."""
     nodes, values, witnesses = [(body, False)], [], []
     while nodes:
         t, done = nodes.pop()
-        if done:
+        if done and t.tag == 8:
             arg, fn = values.pop(), values.pop()
             values.append(Term(8, args=(fn, arg)))
+        elif done:
+            values[-1] = Term(11, t.value, (values[-1],), t.levels)
         elif (t.tag == 37 and len(t.args) == 2
               and t.args[1].tag == 1 and t.args[1].value == 0):
             witnesses.append(t.args[0])
@@ -382,6 +384,8 @@ def path_application_context(body, hole):
         elif t.tag == 8:
             fn, arg = t.args
             nodes.extend(((t, True), (arg, False), (fn, False)))
+        elif t.tag == 11:
+            nodes.extend(((t, True), (t.args[0], False)))
         else:
             # Do not descend under binders or into other core constructs.
             # Their remaining interval uses still fail in the renderer.
@@ -470,7 +474,7 @@ class Renderer:
             if (context := path_application_context(body, hole)) is not None:
                 path, motive = context
                 witness = at(path, None)
-                f = app("congrArg", f"(fun {hole} => {at(motive, None)})", witness)
+                f = app("anttCongrArg", witness, f"(fun {hole} => {at(motive, None)})")
                 self.interpretations.add("core:pointwise-path-congruence")
             else:
                 # If the body uses its bound dimension at all, this fails closed.
