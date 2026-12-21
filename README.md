@@ -69,6 +69,10 @@ The report records these translations. Native
 text uses Unicode scalar lists with UTF-8 byte bounds, including the upstream
 cut-character and not-found rules. Prefix/suffix witnesses are preserved as
 dependent pairs, not discarded into Lean's propositional relations.
+The recognized primitive propositional truncation type is interpreted as
+universe-lifted Lean `Nonempty`: type formation is supported without giving
+computational access to a witness. Its higher constructor and eliminator
+are not translated. The report marks the interpretation explicitly.
 AnTT's general decidability sum remains a sum with evidence on either
 side, not a Boolean. Native execution of arbitrary translated Lean
 definitions, proof transport through a general model of AnTT, full
