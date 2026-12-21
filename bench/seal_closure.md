@@ -64,3 +64,26 @@ interpretations of the surrounding terms. It does not prove general cubical
 soundness, reflect equality back into AnTT, or make a symbol a Lean term
 declaration. A successful seal certificate changes neither the ordinary
 closure gate nor `--original-closure`.
+
+## Additional interpreted dependencies
+
+The translator also accepts direct unfoldings with a verified permission
+binder. It checks the guard in both the interface and the lambda body and
+records `core:guarded-unfolding`. Local helpers can inherit a permission from
+their enclosing unfolding only when the unfolding explicitly references the
+helper and the permission owner.
+
+Two further rules address the list proofs.
+
+- For the exact polymorphic `Prim.coerced` body, the supported rewrite fragment
+  interprets an interval line by its two endpoint types and an equality between
+  them. The source path supplies this equality by congruence of the translated
+  motive. The generated `coeOnRewrite` theorem proves the resulting cast agrees
+  with dependent transport for all motives and paths. A bare coercion or an
+  arbitrary universe line is outside this fragment. The interpretation is
+  disabled for this declaration in original-name mode.
+- The false branch of `std.Bool.code` must live in the same universe as the
+  unit branch. Lift the empty proposition with `PLift` and project out of that
+  lift after transporting the original unit witness to the false endpoint.
+  Lean checks both endpoint equations by reduction and audits the two
+  translated disequality proofs.

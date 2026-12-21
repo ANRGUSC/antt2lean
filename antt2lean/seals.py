@@ -136,3 +136,19 @@ def validate_table(export, names):
         _require(owner and owner.symbol == symbol and set(export.items[symbol].mentions) <= symbols,
                  "missing owner or bound for " + symbol)
     return links
+
+
+def where_permission(export, name):
+    """A local helper may inherit the guard of its enclosing unfolding."""
+    parent, sep, local = name.rpartition(".@where.")
+    _require(parent and sep and local and "." not in local, "invalid local helper")
+    helper = _item(export, name, "antt def iface")
+    link = validate_seal(export, parent)
+    unfolding = export.items[link.unfolding]
+    guard = link.condition
+    _require(guard and guard.tag == 53 and guard.value in helper.mentions
+             and name in unfolding.mentions and _canonical_owner(guard.value) in unfolding.mentions,
+             "missing enclosing permission")
+    owner = validate_seal(export, _canonical_owner(guard.value))
+    _require(owner.symbol == guard.value, "wrong inherited symbol")
+    return guard

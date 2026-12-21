@@ -71,7 +71,7 @@ theorem divMod (x y : {NUM}) :
     have pos : 0 < encode b := Nat.succ_pos _
     have small : encode ({MOD} x b) < encode b :=
       le _ _ ({n('mod-lt')} x b ({n('zero-lt-suc')} y))
-    have sum := congrArg encode ({n('mod-add-div')} x b)
+    have sum := congrArg encode ({n('mod-add-div')} x b).proof
     rw [add, mul] at sum
     constructor
     · have q := congrArg (fun z => z / encode b) sum
@@ -85,20 +85,20 @@ theorem divMod (x y : {NUM}) :
 theorem div (x y : {NUM}) : encode ({DIV} x y) = encode x / encode y := (divMod x y).1
 theorem mod (x y : {NUM}) : encode ({MOD} x y) = encode x % encode y := (divMod x y).2
 theorem dvd (x y : {NUM}) : Nonempty ({DVD} x y) ↔ encode x ∣ encode y := by
-  change Nonempty (AnttQuotTrunc (PSigma fun k : {NUM} => y = {MUL} x k)) ↔ _
+  change Nonempty (AnttQuotTrunc (PSigma fun k : {NUM} => AnttPath y ({MUL} x k))) ↔ _
   rw [anttTruncNonempty]
   constructor
   · rintro ⟨⟨k, h⟩⟩
-    exact ⟨encode k, (congrArg encode h).trans (mul x k)⟩
+    exact ⟨encode k, (congrArg encode h.proof).trans (mul x k)⟩
   · rintro ⟨k, h⟩
-    refine ⟨⟨decode k, ?_⟩⟩
+    refine ⟨⟨decode k, ⟨?_⟩⟩⟩
     have he : encode y = encode ({MUL} x (decode k)) := by
       rw [mul, encodeDecode, h]
     exact (decodeEncode y).symm.trans ((congrArg decode he).trans (decodeEncode _))
 """ + "\n".join("#print axioms " + name for name in LAWS) + "\nend Antt.Standard\n"
 
 
-def check(path: Path, source):
+def check(path: Path, source, expected):
     path.write_text(source + obligations())
     diagnostics = check_file(path, timeout=600)
     errors = [d["data"] for d in diagnostics if d["severity"] == "error"]
@@ -109,4 +109,8 @@ def check(path: Path, source):
     for name, axioms in dependencies.items():
         if set(axioms) - {"propext"}:
             raise ValueError(f"unexpected axiom for {name}: {axioms}")
-    return dependencies
+    seals = {name: audited[name] for name in sorted(expected)}
+    for name, axioms in seals.items():
+        if set(axioms) - {"Quot.sound", "propext"}:
+            raise ValueError(f"unexpected axiom for {name}: {axioms}")
+    return dependencies, seals

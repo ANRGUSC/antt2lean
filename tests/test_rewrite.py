@@ -27,6 +27,15 @@ def rewrite(start, stop, primitive, *, family=nat, goal=None, dimension=0):
 
 
 class Rewriting(unittest.TestCase):
+    def test_references_checked_coercion_and_preserves_direction(self):
+        for start, stop in ((21, 22), (22, 21)):
+            r = Renderer(known={"Prim.coerced"})
+            line = r.term(rewrite(start, stop, True), ("p", "h"))
+            self.assertIn("dPrim_2e_coerced (congrArg", line)
+            self.assertEqual("Eq.symm" in line, start == 22)
+            self.assertIn("core:equality-indexed-coercion", r.interpretations)
+
+
     def test_refuses_bare_cast_and_interval_dependencies(self):
         for t in (rewrite(21, 22, False, family=Term(5, (0, ()))),
                   rewrite(21, 22, True, goal=Term(1, 0)),

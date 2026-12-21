@@ -111,6 +111,13 @@ jobs:
         with:
           name: dependency-certificates
           path: build/seals
+      - name: Check every arithmetic target in the explicit set model
+        run: python3 -m bench.std_nat_quotient native.bin build/std-nat-quotient
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arithmetic-set-model
+          path: build/std-nat-quotient
       - name: Measure frozen NatType consumers with checked dependencies
         run: python3 -m bench.native_nat_type native.bin build/native-nat-type
       - uses: actions/upload-artifact@v4

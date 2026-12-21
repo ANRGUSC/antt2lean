@@ -1,10 +1,11 @@
 """A set-level interpretation of resolved AnTT declarations in Lean."""
 import re
 
-from . import linear, truncation
+from . import boundary, linear, set_model, truncation
+from .coercion import is_coercion
 from .data import declaration, split
 from .export import Invalid, Term
-from .seals import validate_seal
+from .seals import validate_seal, where_permission
 from .check import Candidate, screen
 
 
@@ -460,6 +461,7 @@ class Renderer:
         self.known = set(known)
         self.local_data = set()
         self.quotient_truncation = False
+        self.lifted_paths = False
         self.recursive_scope = False
         self.local_eliminators = set()
         self.branchers = set()
@@ -647,6 +649,25 @@ class Renderer:
         return app("natLeRec", f"(fun {' '.join(names)} => {test})",
                    "(fun _ => True.intro)", "(fun _ _ _ _ => True.intro)")
 
+    def endpoint_line(self, term, ctx, *, values=False):
+        if term.tag != 32 or len(term.args) != 1:
+            raise Unsupported("expected a line abstraction")
+        hole = f"line{len(ctx)}"
+        context = path_application_context(term.args[0], hole, self.budget)
+        if context is None:
+            raise Unsupported("expected a single path application in a line")
+        path, body = context
+        proof = self.term(path, ctx + (None,))
+        motive = self.term(body, ctx + (None,))
+        self.interpretations.add("core:line-endpoints")
+        return app("anttEnds" if values else "anttLine", proof, f"(fun {hole} => {motive})")
+
+    def path_proof(self, term):
+        if self.lifted_paths:
+            self.interpretations.add("core:universe-path-carrier")
+            return app("AnttPath.proof", term)
+        return term
+
     def path_square(self, body, ctx):
         """Translate the two oriented squares used by std.Path.sym and composition.
 
@@ -675,13 +696,13 @@ class Renderer:
             if b.value != cap.value + 1:
                 raise Unsupported("different reversal endpoints")
             point = fixed(cap, outer)
-            proof = self.term(a.args[0], inner)
+            proof = self.path_proof(self.term(a.args[0], inner))
             self.interpretations.add("core:path-reversal")
             return app("Eq.trans", app("Eq.symm", proof), app("Eq.refl", point))
         if moving(cap) and moving(b) and a.tag == 1:
             point = fixed(a, inner)
-            first = self.term(cap.args[0], outer)
-            second = self.term(b.args[0], inner)
+            first = self.path_proof(self.term(cap.args[0], outer))
+            second = self.path_proof(self.term(b.args[0], inner))
             if r.tag == 22:
                 second = app("Eq.symm", second)
             self.interpretations.add("core:path-composition")
@@ -697,13 +718,13 @@ class Renderer:
                 or path.args[0].tag != 1):
             raise Unsupported("unsupported family transport")
         scoped = ctx + (None,)
-        proof = self.term(path.args[0], scoped)
+        proof = self.path_proof(self.term(path.args[0], scoped))
         if r.tag == 22:
             proof = app("Eq.symm", proof)
         self.interpretations.add("core:path-substitution")
         return app("anttTransport", proof, self.term(family, scoped), self.term(init, ctx))
 
-    def rewrite_transport(self, parts, ctx):
+    def rewrite_transport(self, parts, ctx, coercion=None):
         """A rewrite line binds the varying point by let, then states the goal.
 
         Remove the interval from scope when rendering the annotation, path
@@ -720,7 +741,7 @@ class Renderer:
                 or ty.tag == 5 or goal.tag == 1):
             raise Unsupported("unsupported rewrite witness")
         scoped = ctx + (None,)
-        proof = self.term(path.args[0], scoped)
+        proof = self.path_proof(self.term(path.args[0], scoped))
         if r.tag == 22:
             proof = app("Eq.symm", proof)
         var = f"x{len(scoped)}"
@@ -728,6 +749,11 @@ class Renderer:
         body = self.term(goal, scoped + (var,))
         motive = f"(fun ({var} : {annotation}) => {body})"
         self.interpretations.add("core:rewrite-transport")
+        if coercion:
+            # A checked rewrite line supplies an actual equality of the
+            # endpoint types. The source coe then acts by dependent cast.
+            self.interpretations.add("core:equality-indexed-coercion")
+            return app(coercion, app("congrArg", motive, proof), self.term(init, ctx))
         return app("anttTransport", proof, motive, self.term(init, ctx))
 
     def term(self, t, ctx=()):
@@ -764,9 +790,11 @@ class Renderer:
         elif h.tag == 4:
             a, b = h.args
             f = f"({emit(b)} : {emit(a)})"
+        elif self.lifted_paths and h.tag == 32:
+            f = self.endpoint_line(h, ctx)
         elif (path := ordinary_path(h)) is not None:
             pieces = [at(a, None) for a in path]
-            f = app("@Eq", *pieces)
+            f = app("@AnttPath" if self.lifted_paths else "@Eq", *pieces)
             self.interpretations.add("core:path-with-constant-family")
         elif (h.tag == 36 and len(h.args) == 1 and h.args[0].tag == 15 and
               h.args[0].value == (LIST + ".List", LIST + ".◌∷◌") and
@@ -789,17 +817,27 @@ class Renderer:
                 # No other argument may depend on the bound interval.
                 f = app(at_levels("anttSquash", head.levels), *(at(a, None) for a in parts[:3]))
                 self.interpretations.add(truncation.FAMILY)
+            elif (self.lifted_paths and body.tag == 7 and body.args[0].tag == 37
+                  and len(body.args[0].args) == 2 and body.args[0].args[1] == Term(1, 1)):
+                # A dimension-independent function of pointwise paths.
+                var = f"arg{len(ctx)}"
+                p = self.term(body.args[0].args[0], ctx + (None, var))
+                f = app("funext", f"(fun {var} => {self.path_proof(p)})")
+                self.interpretations.add("core:path-function-extensionality")
             elif body.tag == 43 and len(body.args) == 8 and body.args[0] != body.args[1]:
                 f = self.path_square(body, ctx)
             elif (context := path_application_context(body, hole, self.budget)) is not None:
                 path, motive = context
-                witness = at(path, None)
+                witness = self.path_proof(at(path, None))
                 f = app("anttCongrArg", witness, f"(fun {hole} => {at(motive, None)})")
                 self.interpretations.add("core:pointwise-path-congruence")
             else:
                 # If the body uses its bound dimension at all, this fails closed.
                 f = app("Eq.refl", at(body, None))
                 self.interpretations.add("core:dimension-independent-path-abstraction")
+            if self.lifted_paths:
+                self.interpretations.add("core:universe-path-carrier")
+                f = app("AnttPath.mk", f)
         elif h.tag == 37 and len(h.args) == 2 and h.args[1].tag in (21, 22):
             endpoint = "0" if h.args[1].tag == 21 else "1"
             f = f"(anttEndpoint%[{endpoint}]({emit(h.args[0])}))"
@@ -953,6 +991,14 @@ class Renderer:
                 f = ident(name) if self.recursive_scope else at_levels(ident(name), h.levels)
             elif name in self.original_names and name not in self.known:
                 raise Unsupported("original declaration unavailable: " + name)
+            elif self.lifted_paths and name in boundary.DIGESTS and name not in self.original_names:
+                if name not in self.known:
+                    raise Unsupported("missing boundary interpretation: " + name)
+                f = at_levels(ident(name), h.levels)
+                if name == "std.HLevel.is_prop→PathP" and len(args) >= 2:
+                    f = app(f, emit(args[0]), self.endpoint_line(args[1], ctx, values=True))
+                    args = args[2:]
+                self.interpretations.add(name)
             elif self.quotient_truncation and name == truncation.FAMILY:
                 f = at_levels("AnttQuotTrunc", h.levels)
                 self.interpretations.add(name)
@@ -972,7 +1018,7 @@ class Renderer:
                 f = at_levels(ident(name), h.levels)
                 if name in self.kernel_only:
                     self.requires_kernel_reduction = True
-            elif (name == "Prim.absurd" and name in self.original_names
+            elif (not self.lifted_paths and name == "Prim.absurd" and name in self.original_names
                   and h.levels == ((0, ()),) and len(args) >= 2 and path_result(args[0])):
                 # The original absurd eliminates into Type. PLift preserves
                 # the equality goal without replacing the eliminator.
@@ -1009,12 +1055,26 @@ class Renderer:
                     self.requires_kernel_reduction = True
             elif (name == "Prim.coerced" and name not in self.original_names
                   and len(args) >= 4 and args[2].tag == 32):
-                f = self.rewrite_transport(args[:4], ctx)
+                coe = ident(name) if name in self.known else None
+                f = self.rewrite_transport(args[:4], ctx, coe)
                 self.interpretations.add(name)
                 args = args[4:]
+            elif name == "Prim.coerced" and name not in self.original_names:
+                raise Unsupported("coercion outside the equality-indexed rewrite fragment")
             elif name not in self.original_names and linear.CERTIFICATES.get(name) == len(args):
                 f = linear.certificate(self, name, args, ctx)
                 args = ()
+            elif (name == "std.Path.subst" and name not in self.original_names
+                  and len(args) == 6 and args[:4] == (
+                      Term(13, "std.Bool.Bool"), Term(2, "std.Bool.code"),
+                      Term(15, ("std.Bool.Bool", "std.Bool.true")),
+                      Term(15, ("std.Bool.Bool", "std.Bool.false")))
+                  and args[5] == Term(2, "Prim.tt", levels=((0, ()),))
+                  and "std.Bool.code" in self.known):
+                # Lower only the empty endpoint of the lifted boolean code.
+                transported = OPS[name].format(*(emit(a) for a in args))
+                self.interpretations.update((name, "core:lifted-bool-discrimination"))
+                return app("PLift.down", transported)
             elif name in OPS and name not in self.original_names:
                 self.interpretations.add(name)
                 fmt = OPS[name]
@@ -1080,7 +1140,7 @@ class Renderer:
             # Rendering with a forbidden binder checks constancy. In particular,
             # a variable in the motive cannot be mistaken for a constant.
             target = at(args[1].args[0], None)
-            f = app(at_levels("anttTruncRec", h.levels), emit(args[0]), target,
+            f = app(at_levels("anttPathTruncRec" if self.lifted_paths else "anttTruncRec", h.levels), emit(args[0]), target,
                     emit(args[2]), emit(args[3]), emit(args[4]))
             args = args[5:]
             self.interpretations.add(truncation.FAMILY)
@@ -1100,6 +1160,13 @@ class Renderer:
                 f = "(@listRec Char)"
             if h.value in self.original_names:
                 f = None
+            elif (h.value == BOOL + ".Bool" and len(args) >= 3
+                    and not self.original_names.intersection(("Prim.⊥", "Prim.Unit"))
+                    and args[:3] == (Term(7, args=(Term(5, (0, ())),)),
+                                     Term(13, "Prim.⊥"), Term(16, "Prim.Unit", levels=((0, ()),)))):
+                f = app(f, emit(args[0]), app("PLift", emit(args[1])), emit(args[2]))
+                self.interpretations.add("core:lifted-bool-discrimination")
+                args = args[3:]
             elif (h.value == LIST + ".List" and len(args) >= 3
                     and "Prim.⊥" not in self.original_names
                     and args[1] == Term(7, args=(Term(5, (0, ())),))
@@ -1120,7 +1187,7 @@ class Renderer:
                 self.interpretations.add(h.value)
             if not f and h.value in self.local_eliminators:
                 params = self.recursor_parameters.get(h.value, 0)
-                if (h.value in self.direct_recursors and h.levels
+                if (not self.lifted_paths and h.value in self.direct_recursors and h.levels
                         and len(args) > params and path_motive(args[params])):
                     # The exact exported wrapper expects Type u. The same
                     # generated recursor at Sort 0 accepts a Prop-valued
@@ -1225,9 +1292,14 @@ def negative_path(sig, body, negation):
     return ty, reduced
 
 
-def _candidates(e, names, reprove, original_names, *, quotient_truncation=False):
+def _candidates(e, names, reprove, original_names, *, quotient_truncation=False, lifted_paths=False):
     """Render from the export before screening. Results are populated after Lean runs."""
     original_names = frozenset(original_names)
+    if lifted_paths:
+        names = tuple(names)
+        if (not quotient_truncation or reprove
+                or set(names) - {truncation.FAMILY} - boundary.DIGESTS.keys() - original_names):
+            raise ValueError("lifted paths require quotient truncation and otherwise original replay")
     if original_names or quotient_truncation:
         names = tuple(names)
         if quotient_truncation:
@@ -1256,15 +1328,25 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False)
                     "depends on assumptions: " + str(sorted(e.assumptions[name]))
                 )
             if quotient_truncation and name == truncation.FAMILY:
-                rows.append(truncation.MODEL)
-                result.update(lean=truncation.MODEL.name, status="interpretation",
+                model = set_model.MODEL if lifted_paths else truncation.MODEL
+                rows.insert(0, model)
+                result.update(lean=model.name, status="interpretation",
+                              model_methods=model.additional_audits,
                               set_level_interpretations=[name])
+                continue
+            if lifted_paths and name in boundary.DIGESTS and name not in original_names:
+                model = boundary.candidate(item, ident)
+                rows.append(model)
+                result.update(lean=model.name, status="interpretation",
+                              model_methods=(), set_level_interpretations=[name])
+                known.add(name)
                 continue
             if item.kind in (2, 3):
                 lname = ident(name)
                 kind = "inductive" if item.kind == 2 else "structure"
                 data_renderer = Renderer(known, kernel_only, original_names)
                 data_renderer.quotient_truncation = quotient_truncation
+                data_renderer.lifted_paths = lifted_paths
                 generated = declaration(item, data_renderer)
                 if original_names.intersection(data_renderer.interpretations):
                     raise Unsupported("interpretation conflicts with an original declaration")
@@ -1291,6 +1373,16 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False)
                 result.update(lean=lname, status=kind, families=generated.families)
                 known.update(generated.families)
                 continue
+            if name == "Prim.coerced" and name not in original_names and is_coercion(item):
+                # Only the two endpoint types and a path between them are
+                # available in this fragment. Never assume all lines agree.
+                lname = ident(name)
+                ty = "∀ {A B : Sort u0}, A = B → A → B"
+                rows.append(Candidate(lname, f"def {lname}.{{u0}} : {ty} := @cast.{{u0}}", "definition"))
+                result.update(lean=lname, status="definition", type=ty,
+                              set_level_interpretations=["core:equality-indexed-coercion"])
+                known.add(name)
+                continue
             if item.form == "antt symbol iface":
                 raise Unsupported("not an ordinary definition")
             sig = item.signature()
@@ -1310,7 +1402,18 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False)
                 active.append(link.condition)
                 sig = sig.args[1]
             helper = re.search(r"\.@call-[0-9]+$", name) is not None
-            if helper and item.form == "antt def iface":
+            if (".@where." in name and item.form == "antt def iface"
+                    and sig.tag == 6 and sig.args[0].tag == 29):
+                try:
+                    inherited = where_permission(e, name)
+                except Invalid as ex:
+                    raise Unsupported("invalid local unfolding: " + str(ex)) from ex
+                if sig.args[0].args != (inherited,):
+                    raise Unsupported("local helper uses a different permission")
+                active.append(inherited)
+                sig = sig.args[1]
+                helper = True
+            elif helper and item.form == "antt def iface":
                 while sig.tag == 6 and sig.args[0].tag == 29:
                     conditions = sig.args[0].args
                     if (len(conditions) != 1 or conditions[0].tag != 53
@@ -1360,6 +1463,7 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False)
 
             r = Renderer(known, kernel_only, original_names)
             r.quotient_truncation = quotient_truncation
+            r.lifted_paths = lifted_paths
             r.local_eliminators = eliminators
             r.branchers = branchers
             r.direct_recursors = direct_recursors
@@ -1378,7 +1482,7 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False)
                 decl += ".{" + ",".join(f"u{i}" for i in range(item.arity)) + "}"
             result["lean"] = lname
             result["type"] = ty
-            if isprop(sig, original_names):
+            if not lifted_paths and isprop(sig, original_names):
                 try:
                     if item.form != "antt def iface":
                         raise Unsupported("proof body unavailable")
@@ -1399,7 +1503,7 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False)
                 if item.form != "antt def iface":
                     raise Unsupported("opaque body")
                 body = read_body()
-                if (name == "std.Logic.◌≢◌" and name in original_names and
+                if (not lifted_paths and name == "std.Logic.◌≢◌" and name in original_names and
                         {"Prim.¬◌", "Prim.⊥", "std.Path.◌≡◌"} <= original_names & known):
                     sig, body = negative_path(sig, body, e.items["Prim.¬◌"].body())
                     result["type"] = ty = r.term(sig)
@@ -1407,7 +1511,7 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False)
                 t, u = sig, body
                 while t.tag == 6 and u.tag == 7:
                     t, u = t.args[1], u.args[0]
-                if t.tag == 5 and isprop(u, original_names):
+                if not lifted_paths and t.tag == 5 and isprop(u, original_names):
                     ty = r.predicate_type(sig)
                     result["type"] = ty
                 val = r.term(body)
@@ -1440,14 +1544,14 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False)
 
 
 def translate(e, names, lean="lean", timeout=180, reprove=True, *, original_names=(),
-              quotient_truncation=False):
+              quotient_truncation=False, lifted_paths=False):
     """Use the exported declarations for original_names, even when mappings exist.
 
     For those names refuse replacement proofs, missing dependencies and absent
     eliminators. This choice is local to the translation, not a registry edit.
     """
     rows, results, fallback = _candidates(e, names, reprove, original_names,
-                                         quotient_truncation=quotient_truncation)
+                                         quotient_truncation=quotient_truncation, lifted_paths=lifted_paths)
     source, deps, fail = screen(rows, lean, timeout)
     retry = fail.keys() & fallback.keys()
     if retry:
@@ -1485,7 +1589,7 @@ def _record_checks(results, deps, fail):
                 result["axioms"] = deps["Antt." + n]
                 if result["status"] == "interpretation":
                     result["model_axioms"] = {
-                        method: deps["Antt." + method] for method in truncation.MODEL.additional_audits
+                        method: deps["Antt." + method] for method in result["model_methods"]
                     }
                 if len(result.get("families", ())) > 1:
                     result["family_axioms"] = {

@@ -27,12 +27,28 @@ def _face(t, indices):
     raise Invalid("unexpected face")
 
 
-def proofs(export, links):
+def proofs(export, links, rows=None):
     """Build actual typed seal equations, and compare *bodies* even for proofs."""
     indices = {n: i for i, n in enumerate(export.items)}
     lines = [MODEL.read_text(), "namespace SealAudit"]
     pairs = []
     expected = {"SealAudit.opening", "SealAudit.link"}
+    if rows is not None and "Prim.coerced" in rows and rows["Prim.coerced"]["status"] == "definition":
+        # Prove the restricted primitive computes the old transport on
+        # arbitrary rewrite lines, including lines with propositional fibers.
+        lines.append(f"""
+theorem coeOnRewrite.{{u,v}} {{X : Sort u}} {{a b : X}} (p : a = b) (A : X → Sort v) (x : A a) :
+    Antt.{ident("Prim.coerced")} (congrArg A p) x = Antt.anttTransport p A x := by
+  cases p
+  rfl
+#print axioms coeOnRewrite""")
+        expected.add("SealAudit.coeOnRewrite")
+    if rows is not None and "std.Bool.code" in rows and rows["std.Bool.code"]["status"] == "definition":
+        code = "Antt." + ident("std.Bool.code")
+        lines.extend([f"theorem atFalse : {code} false = PLift False := rfl",
+                      f"theorem atTrue : {code} true = PUnit.{{1}} := rfl",
+                      "#print axioms atFalse", "#print axioms atTrue"])
+        expected.update(("SealAudit.atFalse", "SealAudit.atTrue"))
     for name, seal in sorted(links.items()):
         token = indices[seal.symbol]
         bound = _face(seal.condition or seal.bound, indices)
@@ -190,7 +206,7 @@ def benchmark(key, path, folder, out):
     regenerated, fresh, failed = _regenerate(export, rows, rows if key == "std-nat" else (), source)
     counts, evidence, certified = classify(export, rows, targets, links,
                                            json.loads(MINIMA.read_text())[key])
-    tail, expected = proofs(export, certified)
+    tail, expected = proofs(export, certified, rows)
     trial = out / (key + ".lean")
     trial.write_text(regenerated + tail)
     _verify(trial, expected, fresh, failed, rows, targets, key == "rattle-lists")
@@ -203,7 +219,7 @@ def benchmark(key, path, folder, out):
                 closure_sha256=std_nat_original.fingerprint(export, rows),
                 source_sha256=sha256(source).hexdigest(),
                 certificate_sha256=sha256(trial.read_bytes()).hexdigest(),
-                counts=counts, targets=evidence, seals=seals)
+                empty_axiom_reports=sorted(expected), counts=counts, targets=evidence, seals=seals)
     (out / (key + ".json")).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     print(key, json.dumps(counts, sort_keys=True), flush=True)
 

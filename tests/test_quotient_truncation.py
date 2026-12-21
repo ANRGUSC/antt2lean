@@ -3,9 +3,10 @@ import shutil
 from types import SimpleNamespace
 import unittest
 
+from antt2lean import set_model
 from antt2lean.check import Candidate, screen
 from antt2lean.export import Term
-from antt2lean.translate import Renderer, Unsupported
+from antt2lean.translate import Renderer, Unsupported, _candidates
 from antt2lean.truncation import DIGEST, FAMILY, MODEL, POINT, SQUASH, validate
 
 
@@ -26,6 +27,18 @@ class QuotientTruncation(unittest.TestCase):
         item.digests = lambda: ["changed"]
         with self.assertRaises(ValueError):
             validate(e, [FAMILY], set())
+
+    def test_lifted_paths_are_explicit_and_require_original_replay(self):
+        r = Renderer()
+        path = Term(36, args=(Term(1, 1),))
+        self.assertEqual(r.term(path, ("x",)), "(Eq.refl x)")
+        r.lifted_paths = True
+        self.assertEqual(r.term(path, ("x",)), "(AnttPath.mk (Eq.refl x))")
+        self.assertIn("core:universe-path-carrier", r.interpretations)
+        for reprove, originals in ((True, ["x"]), (False, [])):
+            with self.assertRaisesRegex(ValueError, "lifted paths"):
+                _candidates(None, ["x", FAMILY], reprove, originals,
+                            quotient_truncation=True, lifted_paths=True)
 
     def test_squash_and_point(self):
         ctx = ("A", "x", "y")
@@ -65,8 +78,8 @@ class QuotientTruncation(unittest.TestCase):
     def test_kernel_checks_rules_and_refuses_representative_extraction(self):
         extract = Candidate("extract", """def extract (t : AnttQuotTrunc Nat) : Nat :=
   anttTruncRec Nat Nat id (fun _ _ _ _ => rfl) t""", "negative")
-        _, audits, failed = screen([MODEL, extract])
+        _, audits, failed = screen([set_model.MODEL, extract])
         self.assertEqual(set(failed), {"extract"}, failed)
-        for name in (MODEL.name, *MODEL.additional_audits):
+        for name in (MODEL.name, *set_model.MODEL.additional_audits):
             expected = ["Quot.sound"] if name in {"anttSquash", "anttTruncSquashBeta"} else []
             self.assertEqual(audits["Antt." + name], expected)

@@ -30,7 +30,7 @@ def symbol(name):
 
 def fixture(*, guard="M.@{max}", ref="M.max", body_guard=None, argument=node(30),
             bound=node(27), result=None, ty=node(23), trailing=b"", owner_dep=True,
-            admission=1, level=0, arity=0):
+            admission=1, level=0, arity=0, local=False):
     """Two distinct symbols with identical messages and a lemma sharing one."""
     names, parts = [], []
     result = result or ty
@@ -65,8 +65,13 @@ def fixture(*, guard="M.@{max}", ref="M.max", body_guard=None, argument=node(30)
             trust=admission)
         unfolding(name, ty, ty)
         sealed(name, token, ref if name == "M.max" else name)
+    deps = (guard,)
+    if local:
+        add("M.max.zero.@where.go", "antt def iface", bytes([6]) + node(29, perm) + result + end,
+            blob("antt def body") + node(34, perm, ty) + end, (guard,))
+        deps += ("M.max.zero.@where.go", "M.max")
     unfolding("M.max.zero", bytes([6]) + node(29, perm) + result,
-              node(34, symbol(body_guard or guard), ty), (guard,))
+              node(34, symbol(body_guard or guard), ty), deps)
     sealed("M.max.zero", guard, "M.max.zero", ("M.max",) if owner_dep else (), True)
     return Export(blob("antt stored items 2") + blob("build") + blob("session")
                   + bytes([0]) + u32(len(parts)) + b"".join(parts))
@@ -104,6 +109,18 @@ class SealTests(unittest.TestCase):
             else:
                 self.assertEqual(unfolding["status"], "definition")
                 self.assertEqual(unfolding["set_level_interpretations"], ["core:guarded-unfolding"])
+
+    def test_where_permission_requires_enclosing_owner_and_helper(self):
+        from antt2lean.seals import where_permission
+        e = fixture(local=True)
+        name = "M.max.zero.@where.go"
+        self.assertEqual(where_permission(e, name), Term(53, "M.@{max}"))
+        u = e.items["M.max.zero.@unfolding"]
+        full = u.mentions
+        for dropped in ("M.max", name):
+            u.mentions = tuple(n for n in full if n != dropped)
+            with self.assertRaisesRegex(Invalid, "missing enclosing"):
+                where_permission(e, name)
 
     def test_reject_incomplete_graph(self):
         e = fixture()
