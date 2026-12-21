@@ -17,7 +17,48 @@ PATH = "std.Path.◌≡◌"
 MARKER = "core:prop-valued-path-motive"
 
 
+def apply(head, *args):
+    for arg in args:
+        head = Term(8, args=(head, arg))
+    return head
+
+
 class PathMotive(unittest.TestCase):
+    def test_indexed_family_parameters_and_motive_universe(self):
+        original = {"Prim.Id", PATH}
+        r = Renderer(known=original, original_names=original)
+        r.local_eliminators.add("Prim.Id")
+        r.direct_recursors.add("Prim.Id")
+        r.recursor_parameters["Prim.Id"] = 2
+        head = Term(14, "Prim.Id", levels=((1, ()), (2, ())))
+        a, x = Term(1, 1), Term(1, 0)
+        path = apply(Term(2, PATH), Term(1, 3), Term(1, 2), Term(1, 1))
+        motive = Term(7, args=(Term(7, args=(path,)),))
+        ctx = ("A", "x")
+        for args in ((a, x), (motive, a, x)):
+            self.assertIn("_elim.{1, 2}", r.term(apply(head, *args), ctx))
+        self.assertEqual(r.interpretations, set())
+        self.assertIn(".rec.{0, 1} A x", r.term(apply(head, a, x, motive), ctx))
+        self.assertEqual(r.interpretations, {MARKER})
+
+    def test_lifted_empty_retains_witness(self):
+        original = {"Prim.absurd", NAT, PATH}
+        zero = Term(15, (NAT, "std.Nat.zero"))
+        target = apply(Term(2, PATH), Term(13, NAT), zero, zero)
+
+        def render(ty, level=0):
+            r = Renderer(known=original, original_names=original)
+            head = Term(2, "Prim.absurd", levels=((level, ()),))
+            term = apply(head, ty, Term(1, 0))
+            return r.term(term, ("witness",)), r.interpretations
+
+        code, mappings = render(target)
+        self.assertIn(f"(PLift.down ({ident('Prim.absurd')}.{{0}} (PLift ", code)
+        self.assertTrue(code.endswith(" witness))"))
+        self.assertEqual(mappings, {"core:lifted-empty-path"})
+        self.assertFalse(render(Term(13, NAT))[1])
+        self.assertFalse(render(target, level=1)[1])
+
     def test_sort_zero_requires_compatible_local_recursor_and_path(self):
         def render(direct, prop):
             r = Renderer(known={NAT, PATH}, original_names={NAT, PATH})

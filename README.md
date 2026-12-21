@@ -35,14 +35,32 @@ every declaration with the packaged export before Lean runs.
 
 ## What checks today
 
-All three runs use the [pinned upstream source](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56)
+These runs use the [pinned upstream source](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56)
 and disable replacement proofs. Each row measures a separate population.
 
 | Library | Checked declarations | What the result means |
 | --- | ---: | --- |
 | [Rattle compiler lists](#the-compilers-list-library) | 96 / 96 | 63 proof terms and 33 definitions, with interpreted dependencies |
 | [Native natural-number interface](#replaying-the-native-natural-number-interface) | 266 / 268 | Includes 254 projections from records supplied as inputs |
-| [Standard-library natural numbers](bench/std_nat_original.md) | 172 / 280 | 70 pass with every dependency, including 44 with no recorded interpretations |
+| [Standard-library natural numbers](bench/std_nat_original.md) | 216 / 280 | 71 pass with every dependency, including 44 with no recorded interpretations |
+
+An [optional set model](bench/std_nat_quotient.md) checks the 280 arithmetic
+bodies with eight explicitly interpreted dependencies. Of these, 249 have
+empty axiom reports and 31 use `Quot.sound`. The
+[seal audit](bench/seal_closure.md) records permission symbols separately
+and checks each opened equation in Lean. For RattleLists this covers 96 of 96
+targets with checked seal metadata. Ordinary closure and interpretation-free
+closure are both 0 of 96. The [joint census](bench/closure_census.md)
+retains all 3,654 targets and gives a dependency path to a blocking example
+for each unclosed target. Lean checks 1,006 original bodies, 455
+ordinary dependency closures and 346 interpretation-free closures. With
+[checked seal evidence](bench/seal_census.md), 1,002 targets qualify.
+A separate [set interpretation of the same graph](bench/set_census.md)
+qualifies 1,887 original bodies with opened seal evidence. Its eight named
+models are excluded from that count.
+The [native equivalence graph](bench/native_nat_over.md) checks the twelve
+field applications of `nat_over` separately. These results leave general
+higher paths and opacity preservation open.
 
 For a complete example of the strictest check, follow the
 [subtraction proof](#replay-a-proof-with-its-own-arithmetic). It uses the
@@ -164,9 +182,14 @@ text uses Unicode scalar lists with UTF-8 byte bounds, including the upstream
 cut-character and not-found rules. Prefix/suffix witnesses are preserved as
 dependent pairs, not discarded into Lean's propositional relations.
 The recognized primitive propositional truncation type is interpreted as
-universe-lifted Lean `Nonempty`: type formation is supported without giving
-computational access to a witness. Its higher constructor and eliminator
-are not translated. The report marks the interpretation explicitly.
+universe-lifted Lean `Nonempty` by default. This supports type formation
+without giving computational access to a witness. The
+[additional std.Nat benchmark](bench/std_nat_quotient.md) explicitly
+selects a quotient with point and squash constructors, a nondependent
+eliminator, and seven named interpretations of path operations. It checks
+all 280 direct target bodies in this model, with 249 empty axiom reports
+and 31 using `Quot.sound`. Its coverage is separate from the stricter
+standard-library counts above.
 AnTT's general decidability sum remains a sum with evidence on either
 side, not a Boolean. Native execution of arbitrary translated Lean
 definitions, proof transport through a general model of AnTT, full

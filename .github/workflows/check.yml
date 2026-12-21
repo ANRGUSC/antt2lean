@@ -104,6 +104,20 @@ jobs:
         with:
           name: std-nat-originals
           path: build/std-nat
+      - name: Reconstruct sealing equations and verify ownership for both cohorts
+        run: python3 -m bench.seal_closure native.bin build/std-nat rattle-lists.bin build/rattle-lists build/seals
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-certificates
+          path: build/seals
+      - name: Check every arithmetic target in the explicit set model
+        run: python3 -m bench.std_nat_quotient native.bin build/std-nat-quotient
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arithmetic-set-model
+          path: build/std-nat-quotient
       - name: Measure frozen NatType consumers with checked dependencies
         run: python3 -m bench.native_nat_type native.bin build/native-nat-type
       - uses: actions/upload-artifact@v4
@@ -111,8 +125,14 @@ jobs:
         with:
           name: native-nat-type-originals
           path: build/native-nat-type
+      - name: Verify the twelve native fields under the graph interpretation
+        run: python3 -m bench.native_nat_over native.bin build/native-nat-over
       - name: Measure all exported namespaces
         run: python3 -m bench.census native.bin build/census
+      - name: Check all 3654 targets together without replacement proofs
+        run: python3 -m bench.closure_census native.bin build/joint
+      - name: Certify opened equations over the entire joint graph
+        run: python3 -m bench.seal_census native.bin build/joint build/joint-seals
       - name: Replay upstream independent fixtures
         run: python3 -m bench.upstream upstream/antt build/upstream-fixtures
       - uses: actions/upload-artifact@v4
@@ -121,5 +141,16 @@ jobs:
           name: census
           path: |
             build/census
+            build/joint
+            build/joint-seals
+            build/native-nat-over
             build/sub
             build/upstream-fixtures
+      - name: Check the full optional set interpretation
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 -m bench.set_census native.bin build/joint-model
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: full-set-interpretation
+          path: build/joint-model

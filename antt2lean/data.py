@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from .export import Reader, Invalid
+from .export import Reader, Invalid, Term
 
 
 def split(t):
@@ -20,6 +20,7 @@ class Generated:
     eliminators: tuple = ()
     computations: tuple = ()
     direct_recursor: bool = False
+    recursor_parameters: int = 0
 
 
 def declaration(item, renderer):
@@ -91,9 +92,9 @@ def declaration(item, renderer):
         headers.append(f"inductive {head} : {renderer.term(formation, context)} where")
     nc = r.u32()
     rules = []
-    # For a single monomorphic family without parameters the Lean recursor
+    # For a single family the Lean recursor
     # has the same argument order precisely when no method needs a shuffle.
-    direct_recursor = ns == 1 and arity == 0 and not params
+    direct_recursor = ns == 1
     for k in range(nc):
         ctor, sort, dims = r.string(), r.u32(), r.u32()
         if sort >= ns:
@@ -158,6 +159,21 @@ def declaration(item, renderer):
             f"noncomputable def {lean_name}{universes} : {renderer.term(elim_type)} := "
             f"fun {' '.join(bs)} => (@{ident(name)}.rec {' '.join(supplied)})"
         ))
+        # In arithmetic proofs the same interleaved methods may target
+        # Prop. Reuse the checked argument permutation and telescope, changing
+        # only the codomain of the motive. Each use is checked inline.
+        if (name.startswith("Prim.Native.Nat.Arith.") and ns == 1
+                and not indices and arity == 0 and name not in renderer.original_names):
+            m = elim_domains[len(params)]
+            if m.tag == 6 and m.args[1] == Term(5, (0, ((0, 0),))):
+                domains = list(elim_domains)
+                domains[len(params)] = Term(6, args=(m.args[0], Term(-1, "Prop")))
+                annotation = split(elim_type)[1]
+                for dom in reversed(domains):
+                    annotation = Term(6, args=(dom, annotation))
+                renderer.prop_adapters[name] = (len(params),
+                    f"((fun {' '.join(bs)} => (@{ident(name)}.rec.{{0}} {' '.join(supplied)}))"
+                    f" : {renderer.term(annotation)})")
     # Replay the *exported* source point computation rules as Lean
     # definitional equalities, not generated examples with chosen numerals.
     # The exported rule scopes one local E for each shared partial eliminator.
@@ -185,4 +201,5 @@ def declaration(item, renderer):
             f"({e_lets} {l} = {rr}) := rfl"
         )
         computations.append((ctor, rule_name, proof))
-    return Generated("\n".join(lines), families, tuple(adapters), tuple(computations), direct_recursor)
+    return Generated("\n".join(lines), families, tuple(adapters), tuple(computations),
+                     direct_recursor, len(params))

@@ -169,12 +169,24 @@ class Terms(unittest.TestCase):
         _, audited, failed = screen(candidates)
         self.assertEqual(set(failed), {"bad"}, failed)
         self.assertEqual(audited["Antt.good"], [])
-        for bad_body in (
-            apply(at_i(Term(1, 2)), point),
-            Term(7, args=(at_i(Term(1, 1)),)),
-        ):
-            with self.assertRaises(Unsupported):
-                Renderer().term(Term(36, args=(bad_body,)), ("f", "g", "p"))
+        # The ordinary renderer now supports simultaneous motion of the
+        # function and its argument. Check both endpoints in the kernel.
+        binary = Term(36, args=(apply(at_i(Term(1, 2)), point),))
+        renderer = Renderer()
+        value = renderer.term(binary, ("f", "g", "p"))
+        self.assertIn("core:binary-path-congruence", renderer.interpretations)
+        sig = "{f h : Nat → Nat} {a b : Nat} (g : f = h) (p : a = b)"
+        _, audited, failed = screen([
+            Candidate("both", f"theorem both {sig} : f a = h b := {value}", "test"),
+            Candidate("wrong", f"theorem wrong {sig} : f a = h (b+1) := {value}", "negative"),
+        ])
+        self.assertEqual(set(failed), {"wrong"}, failed)
+        self.assertEqual(audited["Antt.both"], [])
+        with self.assertRaises(Unsupported):
+            Renderer(original_names={"requested"}).term(binary, ("f", "g", "p"))
+        with self.assertRaises(Unsupported):
+            bad_body = Term(7, args=(at_i(Term(1, 1)),))
+            Renderer().term(Term(36, args=(bad_body,)), ("f", "g", "p"))
 
     @unittest.skipUnless(shutil.which("lean"), "Lean required")
     def test_projection_congruence_checks_in_lean(self):
