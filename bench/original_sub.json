@@ -1,0 +1,67 @@
+{
+  "Prim.Id": [
+    "aafa30ab69a65551f0915f29ef051f421cee494bfdc01ec00194212b000fa9be"
+  ],
+  "Prim.J": [
+    "5a285264ef8998ed616abbb3380b481fbcf0a222bf7f0472050d0c801653db55",
+    "8d277b2e010692b3fc2c860d5d9d3fa20edee27a381a44f6f1b354b620b9697d"
+  ],
+  "std.Nat.ℕ": [
+    "cc12f6ee7008c01fe4ccb338ad21cb3fc4f88976330f3676dd2ffb83ac99e19f"
+  ],
+  "std.Nat.ℕ.ap_zero": [
+    "2bb2a3a36a30e2569b0170d6ee65087f4bb6b77d8dde755792d7cb04f94f163e",
+    "f1c6bc9b7f32ee4898cf961c18f8fac1c8eb616727da29759548da86536aac93"
+  ],
+  "std.Nat.ℕ.ap_suc": [
+    "996275484e36f98cb10d19b78b498ee0d2f382b94671dc0c31617603398efdf0",
+    "cf2b1165e1f5781dd0eb53b93512fdf07521b7929ac3302a16cb6d69a3577932"
+  ],
+  "std.Nat.ℕ.NoConfusion": [
+    "7a8d64a1dcf5e292c9942488994b16ab8dd3b64bd37b639fad0572c6abc68b84",
+    "fb1bc0331b1a119f2fd91b2d310d4a1560e51012754f8d2663a6c4573a48c448"
+  ],
+  "std.Nat.ℕ.diag": [
+    "49cb6720b47c3caa34891f5baaae9265f6f58caaf60344c01a9993e885e59f85",
+    "fe9364cfb5867e6a4fb7788aa276707ad1b9f24f54bfe9af0d4ccbe1a907eb8c"
+  ],
+  "std.Nat.ℕ.no_confusion": [
+    "b1bf682ce3c35e70257af9673d6b3171c4e4f42fd76b354ad94054b8fd7845ca",
+    "ba5731b0d0e9329f5dfde61588615a4e207b96cddc66169cc6bf198df1ab0f68"
+  ],
+  "std.Nat.pred": [
+    "8dd8ac90b737eb348170c664a3cf5c114747c7cc9d0301ae5038bc9b6f17f395",
+    "97f6a06fb4f6366651d872fdceb46d7fbabfcfc91cc2c5e23e0c8bc1ab66e640"
+  ],
+  "std.Nat.◌≤◌": [
+    "471b361aecc977a9e174a73d3f4b3f0c8c12823dab61458eb1602848725a8c16"
+  ],
+  "std.Nat.le_refl": [
+    "b1c9273a9f53b67e1988da905fc9d8a505fdb30814f29909937fcb014b3a323f",
+    "2423bd306b9bea53fc2a647e03d5b6be0777156f4173a1804683b0475317a42c"
+  ],
+  "std.Nat.le_step": [
+    "6bced3bb5125b6751d201fbe3274fcf62362e853b3677de710fb0b2bbb0b6f9e",
+    "3c3797eb570ab43b219f4702e27ee806dd1a83a3e741df51d4c789c2a47a9fce"
+  ],
+  "std.Nat.le-suc": [
+    "ebce7ba6a87f8bafa00b6775ce00031e4bd390344ee1890fae2cf4bf1ff74b9e",
+    "93f462eff382ed925cb01d0a90d53ba3c65ac1945dd1072ead251a00a6e96d4a"
+  ],
+  "std.Nat.le_trans": [
+    "1c3fe9f770821e0829e6dd0348c0319821f972d8db8a3a1df935b26cce0a08ba",
+    "c308bcf0381a1a2c5c91b199c01eb22b3d39468a0d2c9ac89e092a85e3ed61cb"
+  ],
+  "std.Nat.◌-◌": [
+    "4ab53a26a4283e7e49e2189ca07b2c9353067fbd60b917fbc6f0932fad101084",
+    "31a8095a8471f5556d2d722d818c23e133c450628c2670a42fcfdf1251ae927f"
+  ],
+  "std.Nat.pred-le": [
+    "5b347e10973f5c6dcbec032fda64d11833d9bcb0fae6cab50650bd2add138b0f",
+    "fdf9a7ecde902a1152978e594ef1215244691b5dce26feafb1d298e070f399cb"
+  ],
+  "std.Nat.sub-le": [
+    "15f48875477cc8fd6c714bd84b3303a10d8ad5b93db9173a425e818a02069367",
+    "5b4dba2b83bf32fa25d7755fdbb07d3e06e9c786cd42ae93f96cac8c77eb1994"
+  ]
+}
