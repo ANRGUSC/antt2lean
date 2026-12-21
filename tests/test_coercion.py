@@ -35,6 +35,15 @@ class CoercionTests(unittest.TestCase):
             setattr(item, attr, bad)
             self.assertFalse(is_coercion(item))
 
+    def test_malformed_primitive_also_blocks_interpreted_calls(self):
+        x = Term(2, "Prim.coerced")
+        for arg in (Term(21), Term(22), Term(32), Term(1, 0)):
+            x = Term(8, args=(x, arg))
+        renderer = Renderer()
+        renderer.coercion_source = primitive(start=2)
+        with self.assertRaisesRegex(Unsupported, "unrecognized implementation"):
+            renderer.term(x, ("value",))
+
     def test_interpretation_is_explicit_and_never_used_in_original_mode(self):
         item = primitive()
         e = SimpleNamespace(items={item.name: item}, assumptions={item.name: set()})

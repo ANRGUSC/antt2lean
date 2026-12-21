@@ -1,7 +1,7 @@
 """A set-level interpretation of resolved AnTT declarations in Lean."""
 import re
 
-from . import boundary, linear, set_model, truncation
+from . import boundary, linear, native_reductions, set_model, truncation
 from .coercion import is_coercion
 from .data import declaration, split
 from .export import Invalid, Term
@@ -371,6 +371,9 @@ def isprop(t, original_names=()):
         h, args = h.args[1].spine()
     if ordinary_path(h) is not None:
         return True
+    if (h.tag == 14 and h.value == "Prim.Native.Nat.Ordering" and h.value not in original_names
+            and len(args) == 5 and args[0] == Term(7, args=(Term(5, (0, ())),))):
+        return all(isprop(a, original_names) for a in args[1:4])
     if h.tag == 9 and h.value in (("fst", "snd"), ("0", "1")):
         return all(isprop(a, original_names) for a in h.args)
     if h.tag in (2, 13):
@@ -383,6 +386,11 @@ def isprop(t, original_names=()):
 
 
 PROPS = {
+    linear.ARITH + "Says",
+    linear.ARITH + "IfSame",
+    linear.ARITH + "Adds",
+    linear.ARITH + "Picks",
+    linear.ARITH + "Weighs",
     "Prim.⊥",
     "Prim.¬◌",
     "Prim.Path",
@@ -428,8 +436,8 @@ def guard_symbols(guards):
     return names
 
 
-def path_application_context(body, hole, budget=15000):
-    """Abstract the same p@i through applications, constructors and projections."""
+def path_application_context(body, hole, budget=15000, *, second=None):
+    """Abstract one path, or two when the caller supplies a second hole."""
     nodes, values, witnesses = [(body, False)], [], []
     while nodes:
         t, done = nodes.pop()
@@ -442,8 +450,12 @@ def path_application_context(body, hole, budget=15000):
             values[start:] = [Term(t.tag, t.value, tuple(values[start:]), t.levels)]
         elif (t.tag == 37 and len(t.args) == 2
               and t.args[1].tag == 1 and t.args[1].value == 0):
-            witnesses.append(t.args[0])
-            values.append(Term(-1, hole))
+            witness = t.args[0]
+            if witness not in witnesses:
+                if len(witnesses) >= (2 if second else 1):
+                    return None
+                witnesses.append(witness)
+            values.append(Term(-1, hole if witnesses[0] == witness else second))
         elif t.tag in (8, 11, 15) and t.args:
             nodes.append((t, True))
             nodes.extend((arg, False) for arg in reversed(t.args))
@@ -451,8 +463,10 @@ def path_application_context(body, hole, budget=15000):
             # Do not descend under binders or into other core constructs.
             # Their remaining interval uses still fail in the renderer.
             values.append(t)
-    if witnesses and all(p == witnesses[0] for p in witnesses):
+    if len(witnesses) == 1:
         return witnesses[0], values[0]
+    if len(witnesses) == 2:
+        return witnesses[0], witnesses[1], values[0]
     return None
 
 class Renderer:
@@ -467,6 +481,9 @@ class Renderer:
         self.branchers = set()
         self.direct_recursors = set()
         self.recursor_parameters = {}
+        self.prop_adapters = {}
+        self.prop_unit = False
+        self.coercion_source = None
         self.guarded_helpers = {}
         self.active_guards = ()
         self.kernel_only = kernel_only
@@ -786,7 +803,13 @@ class Renderer:
                 f = f"(fun {' '.join(binders)} => {self.term(body, scoped)})"
         elif h.tag == 3:
             a, b, c = h.args
-            f = f"(let {x} : {emit(a)} := {emit(b)}; {at(c,x)})"
+            ty = emit(a)
+            if (not self.lifted_paths and a == Term(6, args=(
+                    Term(13, linear.ARITH + "Tally"), Term(5, (0, ()))))
+                    and b.tag == 7 and isprop(b.args[0], self.original_names)):
+                ty = self.predicate_type(a, ctx)
+                self.interpretations.add("core:prop-valued-local-family")
+            f = f"(let {x} : {ty} := {emit(b)}; {at(c,x)})"
         elif h.tag == 4:
             a, b = h.args
             f = f"({emit(b)} : {emit(a)})"
@@ -826,7 +849,14 @@ class Renderer:
                 self.interpretations.add("core:path-function-extensionality")
             elif body.tag == 43 and len(body.args) == 8 and body.args[0] != body.args[1]:
                 f = self.path_square(body, ctx)
-            elif (context := path_application_context(body, hole, self.budget)) is not None:
+            elif (context := path_application_context(body, hole, self.budget,
+                                                       second=None if self.original_names else hole + "b")) is not None:
+                if len(context) == 3:
+                    path, other, motive = context
+                    f = app("anttCongr₂", at(path, None), at(other, None),
+                            f"(fun {hole} {hole}b => {at(motive, None)})")
+                    self.interpretations.add("core:binary-path-congruence")
+                    return app(f, *(emit(a) for a in args))
                 path, motive = context
                 witness = self.path_proof(at(path, None))
                 f = app("anttCongrArg", witness, f"(fun {hole} => {at(motive, None)})")
@@ -854,6 +884,19 @@ class Renderer:
         elif (h.tag == 42 and len(h.args) == 4 and h.args[2].tag == 31
               and len(h.args[2].args) == 1 and h.args[2].args[0].tag == 3):
             f = self.rewrite_transport(h.args, ctx)
+        elif (h.tag == 42 and len(h.args) == 4 and h.args[:2] in (
+                (Term(21), Term(22)), (Term(22), Term(21)))
+              and h.args[2].tag == 31 and len(h.args[2].args) == 1
+              and h.args[2].args[0].tag == 8
+              and h.args[2].args[0].spine()[0].value in (linear.ARITH + "Says", linear.ARITH + "Weighs")):
+            family, point = h.args[2].args[0].args
+            if point.tag != 37 or len(point.args) != 2 or point.args[1] != Term(1, 0):
+                raise Unsupported("expected a path in the final family index")
+            witness = at(point.args[0], None)
+            if h.args[0] == Term(22):
+                witness = app("Eq.symm", witness)
+            f = app("anttTransport", witness, at(family, None), emit(h.args[3]))
+            self.interpretations.add("core:path-substitution")
         elif (h.tag == 42 and len(h.args) == 4 and h.args[:2] == (Term(22), Term(21))
               and h.args[2].tag == 31 and len(h.args[2].args) == 1):
             rel, endpoints = h.args[2].args[0].spine()
@@ -1002,6 +1045,9 @@ class Renderer:
             elif self.quotient_truncation and name == truncation.FAMILY:
                 f = at_levels("AnttQuotTrunc", h.levels)
                 self.interpretations.add(name)
+            elif (self.prop_unit and name in ("Prim.Unit", "Prim.tt") and h.levels == ((0, ()),)):
+                f = "True" if name == "Prim.Unit" else "True.intro"
+                self.interpretations.update((name, "core:prop-valued-unit"))
             elif (name in ("Prim.Unit", "Prim.tt") and len(h.levels) == 1
                   and name not in self.original_names):
                 k, offsets = h.levels[0]
@@ -1055,6 +1101,8 @@ class Renderer:
                     self.requires_kernel_reduction = True
             elif (name == "Prim.coerced" and name not in self.original_names
                   and len(args) >= 4 and args[2].tag == 32):
+                if self.coercion_source is not None and not is_coercion(self.coercion_source):
+                    raise Unsupported("unrecognized implementation of Prim.coerced")
                 coe = ident(name) if name in self.known else None
                 f = self.rewrite_transport(args[:4], ctx, coe)
                 self.interpretations.add(name)
@@ -1160,6 +1208,14 @@ class Renderer:
                 f = "(@listRec Char)"
             if h.value in self.original_names:
                 f = None
+            elif (h.value == "Prim.Native.Nat.Ordering" and len(args) == 5
+                    and args[0] == Term(7, args=(Term(5, (0, ())),))
+                    and all(isprop(a, self.original_names) or
+                            (self.prop_unit and a == Term(16, "Prim.Unit", levels=((0, ()),)))
+                            for a in args[1:4])):
+                f = app(f, "(fun _ => Prop)")
+                self.interpretations.add("core:prop-valued-ordering-family")
+                args = args[1:]
             elif (h.value == BOOL + ".Bool" and len(args) >= 3
                     and not self.original_names.intersection(("Prim.⊥", "Prim.Unit"))
                     and args[:3] == (Term(7, args=(Term(5, (0, ())),)),
@@ -1181,10 +1237,21 @@ class Renderer:
                     f = self.nat_le_test(args, ctx)
                     args = args[3:]
                 except Unsupported:
-                    # A regular Prop-valued motive needs no lowering.
-                    pass
+                    body = args[0]
+                    for _ in range(3):
+                        if body.tag == 7:
+                            body = body.args[0]
+                    if body.tag == 9 and len(body.args) > 2:
+                        f = "AnttNative.leRec"
+                        self.interpretations.add("core:order-recursion-on-indices")
             if f:
                 self.interpretations.add(h.value)
+            if not f and h.value in self.prop_adapters:
+                count, code = self.prop_adapters[h.value]
+                if len(args) > count and args[count].tag == 7 and isprop(args[count].args[0], self.original_names):
+                    f = code
+                    self.interpretations.add("core:prop-valued-interleaved-motive")
+                    self.requires_kernel_reduction = True
             if not f and h.value in self.local_eliminators:
                 params = self.recursor_parameters.get(h.value, 0)
                 if (not self.lifted_paths and h.value in self.direct_recursors and h.levels
@@ -1300,6 +1367,13 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False,
         if (not quotient_truncation or reprove
                 or set(names) - {truncation.FAMILY} - boundary.DIGESTS.keys() - original_names):
             raise ValueError("lifted paths require quotient truncation and otherwise original replay")
+        # A partial selection could silently use an ordinary registry mapping
+        # for an omitted dependency. Require a complete dependency order.
+        seen = set()
+        for name in names:
+            if name in seen or not seen.issuperset(e.items[name].mentions):
+                raise ValueError("incomplete or unordered lifted path selection at " + name)
+            seen.add(name)
     if original_names or quotient_truncation:
         names = tuple(names)
         if quotient_truncation:
@@ -1314,6 +1388,7 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False,
     branchers = set()
     direct_recursors = set()
     recursor_parameters = {}
+    prop_adapters = {}
     guarded_helpers = {}
     seals = {}
     kernel_only = set()
@@ -1345,9 +1420,11 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False,
                 lname = ident(name)
                 kind = "inductive" if item.kind == 2 else "structure"
                 data_renderer = Renderer(known, kernel_only, original_names)
+                data_renderer.coercion_source = e.items.get("Prim.coerced")
                 data_renderer.quotient_truncation = quotient_truncation
                 data_renderer.lifted_paths = lifted_paths
                 generated = declaration(item, data_renderer)
+                prop_adapters.update(data_renderer.prop_adapters)
                 if original_names.intersection(data_renderer.interpretations):
                     raise Unsupported("interpretation conflicts with an original declaration")
                 if data_renderer.interpretations:
@@ -1373,7 +1450,9 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False,
                 result.update(lean=lname, status=kind, families=generated.families)
                 known.update(generated.families)
                 continue
-            if name == "Prim.coerced" and name not in original_names and is_coercion(item):
+            if name == "Prim.coerced" and name not in original_names:
+                if not is_coercion(item):
+                    raise Unsupported("unrecognized implementation of Prim.coerced")
                 # Only the two endpoint types and a path between them are
                 # available in this fragment. Never assume all lines agree.
                 lname = ident(name)
@@ -1468,6 +1547,9 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False,
             r.branchers = branchers
             r.direct_recursors = direct_recursors
             r.recursor_parameters = recursor_parameters
+            r.prop_adapters = prop_adapters
+            r.coercion_source = e.items.get("Prim.coerced")
+            r.prop_unit = name in (linear.ARITH + "IfSame", linear.ARITH + "order_val") and not original_names
             r.guarded_helpers = guarded_helpers
             r.active_guards = active
             if active and name.endswith(".@unfolding"):
@@ -1486,7 +1568,13 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False,
                 try:
                     if item.form != "antt def iface":
                         raise Unsupported("proof body unavailable")
-                    val = r.term(read_body())
+                    proof_body = read_body()
+                    val = r.term(proof_body)
+                    if active and name not in original_names and name.startswith(native_reductions.PREFIX):
+                        adapted = native_reductions.transport(sig, proof_body, active, val)
+                        if adapted:
+                            val = adapted
+                            r.interpretations.add("core:native-nat-reduction")
                     kind = "proof_term"
                 except (Unsupported, RecursionError):
                     if not reprove or name in original_names:
@@ -1511,7 +1599,8 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False,
                 t, u = sig, body
                 while t.tag == 6 and u.tag == 7:
                     t, u = t.args[1], u.args[0]
-                if not lifted_paths and t.tag == 5 and isprop(u, original_names):
+                if (not lifted_paths and t.tag == 5
+                        and (isprop(u, original_names) or (r.prop_unit and name.endswith(".IfSame")))):
                     ty = r.predicate_type(sig)
                     result["type"] = ty
                 val = r.term(body)

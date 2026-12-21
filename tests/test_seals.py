@@ -149,6 +149,13 @@ class ClosureTests(unittest.TestCase):
         self.assertEqual(set(links), {"M.max", "M.max.zero"})
         self.assertEqual(evidence["M.max.zero"]["symbols"], ["M.@{max}"])
 
+    def test_interpretations_are_bound_to_declarations(self):
+        from bench.seal_closure import interpretations
+        before = interpretations([dict(name="f", set_level_interpretations=["core:path"]), dict(name="g")])
+        after = interpretations([dict(name="f"), dict(name="g", set_level_interpretations=["core:path"])])
+        self.assertEqual(before["core"], after["core"])
+        self.assertNotEqual(before["per_declaration_sha256"], after["per_declaration_sha256"])
+
     def test_ordinary_gaps_are_never_excused(self):
         self.rows["M.max.@unfolding"]["axioms"] = ["sorryAx"]
         self.assertEqual(self.classify()[0]["with_seal_evidence"], 0)
@@ -192,3 +199,57 @@ end Antt
             errors = [d["data"] for d in check_file(path) if d["severity"] == "error"]
             self.assertEqual(len(errors), 1, errors)
             self.assertIn("seal expression mismatch", errors[0])
+
+
+class CensusTests(unittest.TestCase):
+    @staticmethod
+    def terms(e):
+        return {n for n, i in e.items.items() if i.form != SYMBOL}
+
+    def test_bad_link_does_not_pardon_or_poison_neighbors(self):
+        from bench.seal_census import coverage, scan
+        e = fixture(guard="M.@{min}")
+        links, tokens, rejected = scan(e, e.items)
+        self.assertEqual(set(rejected), {"M.max.zero"})
+        records, proofs = coverage(e, e.items, ["M.max", "M.max.zero"],
+                                   self.terms(e), links, tokens)
+        self.assertEqual(set(proofs), {"M.max"})
+        self.assertTrue(records["M.max"]["with_seal_evidence"])
+        self.assertEqual(records["M.max.zero"]["remaining_witness"], ["M.max.zero"])
+
+    def test_audited_body_is_required_even_with_a_valid_link(self):
+        from bench.seal_census import coverage, scan
+        e = fixture()
+        links, tokens, rejected = scan(e, e.items)
+        self.assertFalse(rejected)
+        recorded = self.terms(e) - {"M.max.@unfolding"}
+        records, proofs = coverage(e, e.items, ["M.max.zero"], recorded, links, tokens)
+        self.assertEqual(records["M.max.zero"]["remaining_witness"],
+                         ["M.max.zero", "M.max", "M.max.@unfolding"])
+        self.assertFalse(proofs)
+
+    def test_owner_must_be_in_target_graph(self):
+        from bench.seal_census import coverage, scan
+        e = fixture()
+        links, tokens, _ = scan(e, e.items)
+        e.items["M.max.zero"].mentions = ("M.max.zero.@unfolding", "M.@{max}")
+        records, proofs = coverage(e, e.items, ["M.max.zero"], self.terms(e), links, tokens)
+        self.assertEqual(records["M.max.zero"]["missing_owner_for"], ["M.@{max}"])
+        self.assertFalse(proofs)
+
+    def test_reject_incomplete_graph_and_false_metadata_success(self):
+        from bench.seal_census import coverage, scan
+        e = fixture()
+        links, tokens, _ = scan(e, e.items)
+        for names, terms in [(list(e.items)[1:], self.terms(e)), (e.items, set(e.items))]:
+            with self.assertRaises(Invalid):
+                coverage(e, names, ["M.max"], terms, links, tokens)
+
+    def test_otherwise_audited_reference_needs_a_recognized_role(self):
+        from bench.seal_census import check_uses
+        e = fixture()
+        links = validate_table(e, e.items)
+        self.assertEqual(check_uses(e, {}, e.items, links), {"seal": 3, "guarded_unfolding": 1})
+        e.items["M.max.@unfolding"].mentions = ("M.@{max}",)
+        with self.assertRaisesRegex(Invalid, "unaccounted permission"):
+            check_uses(e, {}, e.items, links)

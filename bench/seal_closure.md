@@ -15,6 +15,24 @@ or `lean -j2 -s 32768 build/seals/rattle-lists.lean`. The JSON includes every
 target, its dependency count, missing non-symbol rows, symbols, missing owners,
 recorded interpretations and the names of the generated certificate theorems.
 
+## Current gates
+
+| Cohort | Accepted | Closed | Strict | With seal evidence |
+| --- | ---: | ---: | ---: | ---: |
+| Direct std.Nat | 216/280 | 71/280 | 44/280 | 216/280 |
+| RattleLists | 96/96 | 0/96 | 0/96 | 96/96 |
+
+The 526-row list graph contains 255 proof terms, 141 definitions, 13
+inductives, one structure and 116 symbols. All 132 seals, including 16
+shared-permission users, have separately checked equations. The original
+96 requested rows remain 63 proof terms and 33 definitions. The
+`rattle_lists_interpretations.json` inventory records 28 core rules and
+50 named mappings. Its hash pins each declaration's assignments.
+
+These results use the default arithmetic replay. The
+[opt-in arithmetic model](std_nat_quotient.md) has separate assumptions
+and a separate benchmark.
+
 ## Comparison on the original 5f7f6b6 reports
 
 | Cohort | Accepted | Closed | Strict | With seal evidence | Tokens covered |
@@ -28,8 +46,9 @@ the same for all dependencies. Strict additionally excludes every recorded
 interpretation. The separate seal measure allows validated metadata for a
 symbol, keeps every dependency in the population and requires its actual
 owner and unfolding to pass in the **same target closure**. This measure can
-include named and core interpretations. The per-target list in
-`seal_minima.json` prevents an unrelated gain from hiding a regression.
+include named and core interpretations. The gate requires every
+list target and each individually pinned arithmetic success to have seal
+coverage. An unrelated gain cannot hide a regression.
 
 ## What the check establishes
 
@@ -87,3 +106,27 @@ Two further rules address the list proofs.
   lift after transporting the original unit witness to the false endpoint.
   Lean checks both endpoint equations by reduction and audits the two
   translated disequality proofs.
+
+
+## Native computation and arithmetic evidence
+
+Some source reduction laws have a reflexive body because AnTT computes on
+the first operand, while Lean computes on the second. The translator checks
+the exact endpoint trees, binder count, permission and reflexive body for
+eleven such laws. It transports the source proof along an explicit Lean
+computation lemma and records `core:native-nat-reduction`. A different
+endpoint, permission or source proof cannot select this conversion.
+The rules cover addition, multiplication, subtraction, min, max and compare.
+
+Polynomial arithmetic uses recursive data with interleaved induction
+hypotheses. For propositional goals the generated Lean term reuses the
+exported eliminator telescope and the checked permutation of fields and
+hypotheses, specializing the motive to `Prop`. The standard ordering case
+analysis also admits a predicate-valued result. Binary path congruence
+carries both source witnesses through a common expression. Native order
+recursion into records proceeds by recursion on the natural indices.
+
+The internal arithmetic declarations are audited independently of their
+use. At call sites the translator still records its named mappings and
+the dense linear-certificate interpretation. Checking a dependency's own
+body and requiring callers to use only that body are different checks.

@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from .export import Reader, Invalid
+from .export import Reader, Invalid, Term
 
 
 def split(t):
@@ -159,6 +159,21 @@ def declaration(item, renderer):
             f"noncomputable def {lean_name}{universes} : {renderer.term(elim_type)} := "
             f"fun {' '.join(bs)} => (@{ident(name)}.rec {' '.join(supplied)})"
         ))
+        # In arithmetic proofs the same interleaved methods may target
+        # Prop. Reuse the checked argument permutation and telescope, changing
+        # only the codomain of the motive. Each use is checked inline.
+        if (name.startswith("Prim.Native.Nat.Arith.") and ns == 1
+                and not indices and arity == 0 and name not in renderer.original_names):
+            m = elim_domains[len(params)]
+            if m.tag == 6 and m.args[1] == Term(5, (0, ((0, 0),))):
+                domains = list(elim_domains)
+                domains[len(params)] = Term(6, args=(m.args[0], Term(-1, "Prop")))
+                annotation = split(elim_type)[1]
+                for dom in reversed(domains):
+                    annotation = Term(6, args=(dom, annotation))
+                renderer.prop_adapters[name] = (len(params),
+                    f"((fun {' '.join(bs)} => (@{ident(name)}.rec.{{0}} {' '.join(supplied)}))"
+                    f" : {renderer.term(annotation)})")
     # Replay the *exported* source point computation rules as Lean
     # definitional equalities, not generated examples with chosen numerals.
     # The exported rule scopes one local E for each shared partial eliminator.

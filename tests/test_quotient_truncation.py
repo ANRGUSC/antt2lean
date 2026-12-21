@@ -40,6 +40,15 @@ class QuotientTruncation(unittest.TestCase):
                 _candidates(None, ["x", FAMILY], reprove, originals,
                             quotient_truncation=True, lifted_paths=True)
 
+    def test_lifted_paths_reject_omitted_or_late_dependencies(self):
+        e = SimpleNamespace(items={FAMILY: SimpleNamespace(mentions=()),
+                                   "x": SimpleNamespace(mentions=("Prim.coerced",)),
+                                   "Prim.coerced": SimpleNamespace(mentions=())})
+        for names in ([FAMILY, "x"], [FAMILY, "x", "Prim.coerced"], [FAMILY, FAMILY]):
+            with self.assertRaisesRegex(ValueError, "selection"):
+                _candidates(e, names, False, set(names) - {FAMILY},
+                            quotient_truncation=True, lifted_paths=True)
+
     def test_squash_and_point(self):
         ctx = ("A", "x", "y")
         intro = Term(15, POINT, args=(Term(1, 0),))

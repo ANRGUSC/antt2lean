@@ -41,6 +41,14 @@ A missing target body, an extra named interpretation, an unowned permission,
 a changed dependency fingerprint, an unapproved axiom or a new quotient
 dependency for a previously axiom-free target fails the run.
 
+The checker trusts the exporter for the pairing of interfaces with bodies,
+dependency edges, admissions and the meaning of core tags. The roster pins
+the resulting messages and graph. An incomplete or reordered dependency
+chain fails before rendering in lifted-path mode. The gate accepts only
+the twelve recorded core rules and the eight named dependencies in their
+own closures. Neither the registry's general mappings nor a standalone
+`Prim.coerced` cast is part of this certificate.
+
 ## The eight named interpretations
 
 The optional [quotient model](../antt2lean/truncation.py) interprets

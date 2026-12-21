@@ -13,7 +13,6 @@ from antt2lean.translate import _candidates, _record_checks, ident
 from . import rattle_lists_gate, std_nat_original
 
 LISTS_SHA = "59269240bb0ba641d0c75fef6901704b56c11686fda498d80d4d914e4d6a45a2"
-MINIMA = Path(__file__).with_name("seal_minima.json")
 MODEL = Path(__file__).with_name("Seal.lean")
 
 
@@ -87,6 +86,14 @@ run_cmd do
     return "\n".join(lines), expected
 
 
+def interpretations(rows):
+    ledger = {r["name"]: r.get("set_level_interpretations", []) for r in rows}
+    digest = sha256(json.dumps(ledger, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    names = sorted({m for values in ledger.values() for m in values})
+    return dict(per_declaration_sha256=digest, core=[n for n in names if n.startswith("core:")],
+                named=[n for n in names if not n.startswith("core:")])
+
+
 def _load(key, export, report):
     if report["export_sha256"] != export.digest or report["reprove"] is not False:
         raise Invalid("wrong export or replacement proofs enabled")
@@ -103,6 +110,11 @@ def _load(key, export, report):
             raise Invalid("std.Nat levels disagree with replay")
     else:
         rattle_lists_gate.check(report)
+        inventory = interpretations(items)
+        reviewed = Path(__file__).with_name("rattle_lists_interpretations.json")
+        if (inventory != json.loads(reviewed.read_text())
+                or sorted(inventory["core"] + inventory["named"]) != report["interpreted_names"]):
+            raise Invalid("changed RattleLists interpretation inventory")
         targets = set(json.loads(rattle_lists_gate.ROSTER.read_text()))
         names = dependency_order(export, targets)
         if std_nat_original.fingerprint(export, names) != LISTS_SHA:
@@ -177,8 +189,8 @@ def _regenerate(export, rows, originals, source):
     return regenerated, fresh, failed
 
 
-def _verify(path, expected, fresh, failed, rows, targets, roles):
-    ds = check_file(path, timeout=600)
+def _verify(path, expected, fresh, failed, rows, targets, roles, *, timeout=600):
+    ds = check_file(path, timeout=timeout)
     for d in ds:
         if d["severity"] == "error":
             raise Invalid(f"Lean rejected {path} at {d['pos']}: {d['data'][:300]}")
@@ -204,8 +216,13 @@ def benchmark(key, path, folder, out):
     if key == "rattle-lists" and sha256(source).hexdigest() != report["lean_sha256"]:
         raise Invalid("RattleLists Lean source digest changed")
     regenerated, fresh, failed = _regenerate(export, rows, rows if key == "std-nat" else (), source)
-    counts, evidence, certified = classify(export, rows, targets, links,
-                                           json.loads(MINIMA.read_text())[key])
+    # Gate the full list cohort and every individually pinned arithmetic
+    # success. A new success cannot substitute for a missing old target.
+    minima = targets
+    if key == "std-nat":
+        roster = json.loads(std_nat_original.ROSTER.read_text())
+        minima = [n for n, (_, floor) in roster["targets"].items() if floor >= 1]
+    counts, evidence, certified = classify(export, rows, targets, links, minima)
     tail, expected = proofs(export, certified, rows)
     trial = out / (key + ".lean")
     trial.write_text(regenerated + tail)
@@ -219,7 +236,8 @@ def benchmark(key, path, folder, out):
                 closure_sha256=std_nat_original.fingerprint(export, rows),
                 source_sha256=sha256(source).hexdigest(),
                 certificate_sha256=sha256(trial.read_bytes()).hexdigest(),
-                empty_axiom_reports=sorted(expected), counts=counts, targets=evidence, seals=seals)
+                empty_axiom_reports=sorted(expected), interpretations=interpretations(rows.values()),
+                counts=counts, targets=evidence, seals=seals)
     (out / (key + ".json")).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     print(key, json.dumps(counts, sort_keys=True), flush=True)
 

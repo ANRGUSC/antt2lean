@@ -48,8 +48,16 @@ An [optional set model](bench/std_nat_quotient.md) checks the 280 arithmetic
 bodies with eight explicitly interpreted dependencies. Of these, 249 have
 empty axiom reports and 31 use `Quot.sound`. The
 [seal audit](bench/seal_closure.md) records permission symbols separately
-and checks each opened equation in Lean. Neither mode establishes the
-semantics of arbitrary higher paths or preservation of opacity.
+and checks each opened equation in Lean. For RattleLists this covers 96 of 96
+targets with checked seal metadata. Ordinary closure and interpretation-free
+closure are both 0 of 96. The [joint census](bench/closure_census.md)
+retains all 3,654 targets and gives a dependency path to a blocking example
+for each unclosed target. Lean checks 1,006 original bodies, 455
+ordinary dependency closures and 346 interpretation-free closures. With
+[checked seal evidence](bench/seal_census.md), 1,002 targets qualify.
+The [native equivalence graph](bench/native_nat_over.md) checks the twelve
+field applications of `nat_over` separately. These results leave general
+higher paths and opacity preservation open.
 
 For a complete example of the strictest check, follow the
 [subtraction proof](#replay-a-proof-with-its-own-arithmetic). It uses the

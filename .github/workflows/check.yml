@@ -125,8 +125,14 @@ jobs:
         with:
           name: native-nat-type-originals
           path: build/native-nat-type
+      - name: Verify the twelve native fields under the graph interpretation
+        run: python3 -m bench.native_nat_over native.bin build/native-nat-over
       - name: Measure all exported namespaces
         run: python3 -m bench.census native.bin build/census
+      - name: Check all 3654 targets together without replacement proofs
+        run: python3 -m bench.closure_census native.bin build/joint
+      - name: Certify opened equations over the entire joint graph
+        run: python3 -m bench.seal_census native.bin build/joint build/joint-seals
       - name: Replay upstream independent fixtures
         run: python3 -m bench.upstream upstream/antt build/upstream-fixtures
       - uses: actions/upload-artifact@v4
@@ -135,5 +141,8 @@ jobs:
           name: census
           path: |
             build/census
+            build/joint
+            build/joint-seals
+            build/native-nat-over
             build/sub
             build/upstream-fixtures

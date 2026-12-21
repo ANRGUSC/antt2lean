@@ -244,6 +244,9 @@ class Candidate:
 
 def render(rows):
     lines = HEADER.splitlines()
+    if any("AnttNative." in c.code for c in rows):
+        from .native_reductions import HEADER as native_header
+        lines.extend(native_header.splitlines())
     if any("AnttLinear." in c.code for c in rows):
         from .linear import HEADER as linear_header
         lines.extend(linear_header.splitlines())

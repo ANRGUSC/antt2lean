@@ -24,7 +24,7 @@ class QuotientBenchmark(unittest.TestCase):
 
     def test_reports_reject_extra_interpretations_or_axioms(self):
         def verify(name, **changes):
-            item = SimpleNamespace(kind=1, digests=lambda: ["ok"])
+            item = SimpleNamespace(kind=1, digests=lambda: ["ok"], mentions=())
             export = SimpleNamespace(items={name: item}, assumptions={name: set()})
             row = dict(name=name, status="definition", digests=item.digests(), axioms=[])
             row.update(changes)
@@ -35,7 +35,9 @@ class QuotientBenchmark(unittest.TestCase):
         verify(name, axioms=["Quot.sound"])
         for change in ({"status": "reproved"}, {"status": "interpretation"},
                        {"axioms": ["Classical.choice"]}, {"axioms": None},
-                       {"set_level_interpretations": ["std.Nat.◌∣◌"]}):
+                       {"set_level_interpretations": ["std.Nat.◌∣◌"]},
+                       {"set_level_interpretations": ["core:equality-indexed-coercion"]},
+                       {"set_level_interpretations": ["std.Path.conn"]}):
             with self.assertRaises(ValueError):
                 verify(name, **change)
         with self.assertRaisesRegex(ValueError, "misreported boundary"):

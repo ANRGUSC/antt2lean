@@ -15,6 +15,16 @@ from . import seal_closure, std_nat_original, std_nat_semantics
 
 
 MODELED = frozenset(boundary.DIGESTS) | {truncation.FAMILY}
+# Refuse additional core shortcuts (including unrestricted casts) even
+# when a future renderer reports them with a core: prefix.
+CORE_RULES = frozenset({
+    "core:dimension-independent-path-abstraction", "core:guarded-helper",
+    "core:guarded-helper-call", "core:guarded-unfolding", "core:line-endpoints",
+    "core:path-composition", "core:path-function-extensionality", "core:path-reversal",
+    "core:path-substitution", "core:path-with-constant-family",
+    "core:pointwise-path-congruence", "core:universe-path-carrier",
+})
+
 # Per-name upper bounds. A formerly empty audit must stay empty even if
 # another proof no longer needs Quot.sound.
 QUOTIENT_TARGETS = frozenset("std.Nat." + name for name in """
@@ -45,7 +55,8 @@ def validate_row(export, row, constructors, owners):
         return
     checked_axioms(row)
     interpretations = row.get("set_level_interpretations", ())
-    if any(m not in MODELED and not m.startswith("core:") for m in interpretations):
+    named = set(interpretations) - CORE_RULES
+    if not named <= MODELED or (named and not named.issubset(dependency_order(export, [n]))):
         raise ValueError("unexpected interpretation: " + n)
     if n in MODELED:
         if row["status"] != "interpretation" or interpretations != [n] or row["axioms"]:
