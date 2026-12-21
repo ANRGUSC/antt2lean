@@ -2,7 +2,7 @@ name: Cross-check
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/check.yml', 'antt2lean/**', 'tests/**', 'examples/**', 'bench/**', 'lean-toolchain']
+    paths: ['.github/workflows/check.yml', 'antt2lean/**', 'tests/**', 'examples/**', 'bench/**', 'lean-toolchain', 'pyproject.toml']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -82,7 +82,7 @@ jobs:
         run: |
           python3 -m antt2lean rattle-lists.bin --prefix RattleLists. \
             --with-dependencies --no-reprove --timeout 600 --out build/rattle-lists
-          lean build/rattle-lists/Translated.lean
+          lean -j2 -s 32768 build/rattle-lists/Translated.lean
           python3 -m bench.rattle_lists_gate build/rattle-lists/report.json
       - uses: actions/upload-artifact@v4
         if: always()
@@ -97,6 +97,13 @@ jobs:
           python3 -m antt2lean examples/PacketLabel.antt --native-extension string \
             --both --no-reprove --out build/packet-label
           lean build/packet-label/Translated.lean
+      - name: Check original terms and complete dependencies for every direct std.Nat declaration
+        run: python3 -m bench.std_nat_original native.bin build/std-nat
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: std-nat-originals
+          path: build/std-nat
       - name: Measure frozen NatType consumers with checked dependencies
         run: python3 -m bench.native_nat_type native.bin build/native-nat-type
       - uses: actions/upload-artifact@v4

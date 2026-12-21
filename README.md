@@ -33,6 +33,21 @@ To check the source yourself, set `ANTT_ROOT` to the upstream
 `antt2lean-demo --both` to check the source in both kernels and compare
 every declaration with the packaged export before Lean runs.
 
+## What checks today
+
+All three runs use the [pinned upstream source](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56)
+and disable replacement proofs. Each row measures a separate population.
+
+| Library | Checked declarations | What the result means |
+| --- | ---: | --- |
+| [Rattle compiler lists](#the-compilers-list-library) | 96 / 96 | 63 proof terms and 33 definitions, with interpreted dependencies |
+| [Native natural-number interface](#replaying-the-native-natural-number-interface) | 266 / 268 | Includes 254 projections from records supplied as inputs |
+| [Standard-library natural numbers](bench/std_nat_original.md) | 172 / 280 | 70 pass with every dependency, including 44 with no recorded interpretations |
+
+For a complete example of the strictest check, follow the
+[subtraction proof](#replay-a-proof-with-its-own-arithmetic). It uses the
+original types, order witnesses, recursive operations and proof dependencies.
+
 ## Translate your own export
 
 ```sh
@@ -122,6 +137,7 @@ The source toolchain is pinned to Rattle's upstream AnTT revision
 ANTT_ROOT=/path/to/rattle/antt python -m unittest discover -s tests -v
 "$ANTT_ROOT/target/release/antt-export" --natives -o native.bin "$ANTT_ROOT/lib/native/src"
 python -m bench.census native.bin build/native
+python -m bench.std_nat_original native.bin build/std-nat
 python -m bench.native_nat_type native.bin build/native-nat-type
 python -m bench.upstream "$ANTT_ROOT" build/upstream
 # Optional broader stress sweep:
