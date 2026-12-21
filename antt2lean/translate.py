@@ -325,16 +325,16 @@ def closed_face(t):
     return None
 
 
-def isprop(t):
+def isprop(t, original_names=()):
     h, args = t.spine()
     while h.tag == 6:
         h, args = h.args[1].spine()
     if ordinary_path(h) is not None:
         return True
     if h.tag == 9 and h.value in (("fst", "snd"), ("0", "1")):
-        return all(isprop(a) for a in h.args)
+        return all(isprop(a, original_names) for a in h.args)
     if h.tag in (2, 13):
-        return h.value in PROPS
+        return h.value in PROPS and h.value not in original_names
     return False
 
 
@@ -396,7 +396,8 @@ def path_application_context(body, hole):
     return None
 
 class Renderer:
-    def __init__(self, known=(), kernel_only=()):
+    def __init__(self, known=(), kernel_only=(), original_names=()):
+        self.original_names = frozenset(original_names)
         self.known = set(known)
         self.local_data = set()
         self.recursive_scope = False
@@ -537,11 +538,11 @@ class Renderer:
                 self.interpretations.add("native:" + ext)
             else:
                 raise Unsupported("unsupported literal")
-        elif h.tag == 9 and h.value in (("fst", "snd"), ("0", "1")) and not isprop(h):
+        elif h.tag == 9 and h.value in (("fst", "snd"), ("0", "1")) and not isprop(h, self.original_names):
             first = emit(h.args[0])
             try:
                 second = at(h.args[1], None)
-                if isprop(h.args[1]):
+                if isprop(h.args[1], self.original_names):
                     # A nondependent proof field is still a Sort-valued
                     # field; Prod only accepts Type-valued arguments.
                     f = f"(PSigma (fun ({x} : {first}) => {second}))"
@@ -570,7 +571,7 @@ class Renderer:
         elif h.tag == 11:
             target, projection = emit(h.args[0]), field_ident(h.value)
             f = f"(anttProj%[{projection},{ident(h.value)}]({target}))"
-        elif h.tag == 9 and isprop(h):
+        elif h.tag == 9 and isprop(h, self.original_names):
             fields = [self.term(a, ctx + (None,) * i) for i, a in enumerate(h.args)]
             f = "(" + " ∧ ".join(fields) + ")"
         elif h.tag == 9:
@@ -591,12 +592,15 @@ class Renderer:
                 # Recursive use is at the declaration's universes by the
                 # checked point-signature discipline.
                 f = ident(name) if self.recursive_scope else at_levels(ident(name), h.levels)
-            elif name in ("Prim.Unit", "Prim.tt") and len(h.levels) == 1:
+            elif name in self.original_names and name not in self.known:
+                raise Unsupported("original declaration unavailable: " + name)
+            elif (name in ("Prim.Unit", "Prim.tt") and len(h.levels) == 1
+                  and name not in self.original_names):
                 k, offsets = h.levels[0]
                 lift = (k + 1, tuple((i, offset + 1) for i, offset in offsets))
                 f = at_levels("PUnit" if name == "Prim.Unit" else "PUnit.unit", (lift,))
                 self.interpretations.add(name)
-            elif name in OPS:
+            elif name in OPS and name not in self.original_names:
                 self.interpretations.add(name)
                 fmt = OPS[name]
                 arity = 1 + max(map(int, re.findall(r"{([0-9]+)}", fmt)), default=-1)
@@ -615,7 +619,11 @@ class Renderer:
                 raise Unsupported("unmapped " + name)
         elif h.tag == 15:
             family, ctor = h.value
-            if family in self.local_data or (family in self.known and family not in OPS):
+            if (family in self.original_names and family not in self.known
+                    and family not in self.local_data):
+                raise Unsupported("original constructor family unavailable: " + family)
+            if (family in self.local_data or family in self.original_names
+                    or (family in self.known and family not in OPS)):
                 return app(
                     ident(family) + "." + ident(ctor), *(emit(a) for a in h.args + args)
                 )
@@ -650,6 +658,8 @@ class Renderer:
             }.get(h.value)
             if h.value == TEXT + ".String":
                 f = "(@listRec Char)"
+            if h.value in self.original_names:
+                f = None
             if f:
                 self.interpretations.add(h.value)
             if not f and h.value in self.local_eliminators:
@@ -715,7 +725,18 @@ def theorem_proof(name, ty, sig):
     return "by\n  first\n" + "".join("  | (solve | " + p + ")\n" for p in options)
 
 
-def translate(e, names, lean="lean", timeout=180, reprove=True):
+def translate(e, names, lean="lean", timeout=180, reprove=True, *, original_names=()):
+    """Use the exported declarations for original_names, even when mappings exist.
+
+    For those names refuse replacement proofs, missing dependencies and absent
+    eliminators. This choice is local to the translation, not a registry edit.
+    """
+    original_names = frozenset(original_names)
+    if original_names:
+        names = tuple(names)
+        missing = original_names.difference(names)
+        if missing:
+            raise ValueError("originals outside translation selection: " + str(sorted(missing)))
     rows = []
     results = []
     known = set()
@@ -734,7 +755,7 @@ def translate(e, names, lean="lean", timeout=180, reprove=True):
             if item.kind in (2, 3):
                 lname = ident(name)
                 kind = "inductive" if item.kind == 2 else "structure"
-                data_renderer = Renderer(known, kernel_only)
+                data_renderer = Renderer(known, kernel_only, original_names)
                 generated = declaration(item, data_renderer)
                 if data_renderer.interpretations:
                     result["set_level_interpretations"] = sorted(data_renderer.interpretations)
@@ -798,7 +819,7 @@ def translate(e, names, lean="lean", timeout=180, reprove=True):
                     t = t.args[1]
                 return t
 
-            r = Renderer(known, kernel_only)
+            r = Renderer(known, kernel_only, original_names)
             r.local_eliminators = eliminators
             ty = r.term(sig)
             lname = ident(name)
@@ -807,18 +828,18 @@ def translate(e, names, lean="lean", timeout=180, reprove=True):
                 decl += ".{" + ",".join(f"u{i}" for i in range(item.arity)) + "}"
             result["lean"] = lname
             result["type"] = ty
-            if isprop(sig):
+            if isprop(sig, original_names):
                 try:
                     if item.form != "antt def iface":
                         raise Unsupported("proof body unavailable")
                     val = r.term(read_body())
                     kind = "proof_term"
                 except (Unsupported, RecursionError):
-                    if not reprove:
+                    if not reprove or name in original_names:
                         raise
                     val, kind = theorem_proof(name, ty, sig), "reproved"
                 else:
-                    if reprove:
+                    if reprove and name not in original_names:
                         proof = theorem_proof(name, ty, sig)
                         fallback[lname] = Candidate(
                             lname, f"theorem {decl} : {ty} := {proof}", "reproved"
@@ -831,7 +852,7 @@ def translate(e, names, lean="lean", timeout=180, reprove=True):
                 t, u = sig, body
                 while t.tag == 6 and u.tag == 7:
                     t, u = t.args[1], u.args[0]
-                if t.tag == 5 and isprop(u):
+                if t.tag == 5 and isprop(u, original_names):
                     ty = r.predicate_type(sig)
                     result["type"] = ty
                 val = r.term(body)

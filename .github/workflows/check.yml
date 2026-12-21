@@ -50,6 +50,17 @@ jobs:
             --config 'profile.release.package.antt-elab.opt-level=0'
       - name: Export native library and dependencies
         run: upstream/antt/target/release/antt-export --natives -o native.bin upstream/antt/lib/native/src
+      - name: Export original Rattle compiler list cases
+        run: upstream/antt/target/release/antt-export --natives -o rattle-lists.bin upstream/rattle/compiler/base/lists/src
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pinned-upstream-exports
+          retention-days: 7
+          path: |
+            native.bin
+            rattle-lists.bin
+      - name: Verify original core and elaborated module replay
+        run: ANTT_ROOT="$PWD/upstream/antt" python3 -m unittest discover -s tests -p test_replay.py -v
       - name: Measure all exported namespaces
         run: python3 -m bench.census native.bin build/census
       - name: Measure frozen NatType consumers with checked dependencies
@@ -83,7 +94,6 @@ jobs:
           lean accepted-text/Translated.lean
       - name: Replay original Rattle compiler cases without reproof
         run: |
-          upstream/antt/target/release/antt-export --natives -o rattle-lists.bin upstream/rattle/compiler/base/lists/src
           python3 -m antt2lean rattle-lists.bin --prefix RattleLists.Cases. \
             --with-dependencies --no-reprove --partial --out build/rattle-cases
           lean build/rattle-cases/Translated.lean

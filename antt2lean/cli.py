@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -9,7 +10,7 @@ import subprocess
 import sys
 
 from .export import Export
-from .source import library, module
+from .source import core, library, module
 from .translate import translate
 
 
@@ -29,7 +30,7 @@ def main(argv=None):
     p.add_argument(
         "input",
         type=Path,
-        help="AnTT source root, .antt module, or stored items 2 export",
+        help="AnTT source root, .antt module, .core.antt file, or stored items 2 export",
     )
     p.add_argument(
         "--root",
@@ -75,7 +76,12 @@ def main(argv=None):
         action="store_true",
         help="also translate the selected items’ transitive import dependencies",
     )
-    p.add_argument("--out", type=Path, default=Path("build"))
+    destination = p.add_mutually_exclusive_group()
+    destination.add_argument("--out", type=Path, default=Path("build"))
+    destination.add_argument("--verify", type=Path, metavar="DIR",
+                             help="regenerate from the given input and compare both files without writing")
+    p.add_argument("--require-clean", action="store_true",
+                   help="require the exporter’s clean trust flag (excludes native extensions and assumptions)")
     p.add_argument(
         "--partial",
         action="store_true",
@@ -86,15 +92,36 @@ def main(argv=None):
     )
     p.add_argument("--lean", default="lean")
     p.add_argument("--no-reprove", action="store_true", help="never synthesize a replacement Lean proof")
+    originals = p.add_mutually_exclusive_group()
+    originals.add_argument("--prefer-original", metavar="NAME", action="append", default=[],
+                           help="require an exported declaration instead of its library mapping (repeatable)")
+    originals.add_argument("--original-closure", action="store_true",
+                           help="select dependencies and require original names throughout, disabling reproof")
     args = p.parse_args(argv)
+    if args.original_closure:
+        args.with_dependencies = args.no_reprove = True
+    if args.list and args.verify:
+        p.error("--verify requires translation")
     try:
+        source_digest = None
+        default_core = False
+        if args.natives and not args.input.is_dir():
+            p.error("--natives requires a library root")
         if args.input.suffix == ".antt":
             if not args.root:
                 p.error("provide --root or ANTT_ROOT")
-            e = module(args.input.read_text(), args.root, both=args.both,
-                       extensions=args.native_extension or ("nat",))
-            if not args.prefix and not args.name:
-                args.prefix = ["sample."]
+            raw = args.input.read_bytes()
+            source_digest = sha256(raw).hexdigest()
+            if args.input.name.endswith(".core.antt"):
+                if args.native_extension:
+                    p.error("--native-extension is for elaborated modules only")
+                e = core(raw, args.root, both=args.both)
+                default_core = not (args.prefix or args.name)
+            else:
+                e = module(raw.decode("utf-8"), args.root, both=args.both,
+                           extensions=args.native_extension or ("nat",))
+                if not args.prefix and not args.name:
+                    args.prefix = ["sample."]
         else:
             if args.both or args.native_extension:
                 p.error("--both and --native-extension need a single .antt module")
@@ -107,14 +134,16 @@ def main(argv=None):
                 e = library(args.input, exe, args.natives)
             else:
                 e = Export.read(args.input)
-        if not args.list and not (args.prefix or args.name):
+        if args.require_clean and (not e.clean or any(i.admission != 1 for i in e.items.values())):
+            raise ValueError("export session is not clean")
+        if not args.list and not (args.prefix or args.name or default_core):
             p.error("select at least one --prefix or --name")
         missing = set(args.name) - e.items.keys()
         if missing:
             p.error("unknown names " + str(sorted(missing)))
         names = [
             n
-            for n in e.items
+            for n in (list(e.items)[7:] if default_core else e.items)
             if n in args.name
             or (
                 "@" not in n
@@ -127,15 +156,24 @@ def main(argv=None):
             print(*names, sep="\n")
             return 0
         ordered = dependency_order(e, names) if args.with_dependencies else names
+        original_names = ordered if args.original_closure else args.prefer_original
         source, rows = translate(e, ordered, lean=args.lean, timeout=args.timeout,
-                                 reprove=not args.no_reprove)
+                                 reprove=not args.no_reprove, original_names=original_names)
         requested = set(names)
         for row in rows:
             row["role"] = "requested" if row["name"] in requested else "dependency"
         counts = Counter(r["status"] for r in rows if r["role"] == "requested")
         report = dict(
+            schema=1,
+            original_closure=args.original_closure,
+            prefer_original=sorted(set(args.prefer_original)),
+            source_sha256=source_digest,
             export_sha256=e.digest,
             build=e.build,
+            clean=bool(e.clean),
+            lean_sha256=sha256(source.encode()).hexdigest(),
+            lean_version=subprocess.check_output([args.lean, "--version"], text=True,
+                                                 timeout=args.timeout).strip(),
             both=args.both,
             reprove=not args.no_reprove,
             counts=counts,
@@ -145,14 +183,23 @@ def main(argv=None):
                                       for mapping in row.get("set_level_interpretations", ())}),
             items=rows,
         )
-        args.out.mkdir(parents=True, exist_ok=True)
-        (args.out / "Translated.lean").write_text(source)
-        (args.out / "report.json").write_text(
-            json.dumps(report, indent=2, ensure_ascii=False) + "\n"
-        )
+        files = {"Translated.lean": source.encode(),
+                 "report.json": (json.dumps(report, indent=2, ensure_ascii=False) + "\n").encode()}
+        if args.verify:
+            # Never execute Lean code or follow a command from the supplied report.
+            for filename, data in files.items():
+                if (args.verify / filename).read_bytes() != data:
+                    raise ValueError(f"{filename} differs from fresh replay")
+        else:
+            args.out.mkdir(parents=True, exist_ok=True)
+            for filename, data in files.items():
+                (args.out / filename).write_bytes(data)
         print(json.dumps(counts, sort_keys=True))
         refused = counts["unsupported"] + counts["lean_failed"]
+        if any(r["name"] in set(args.prefer_original) and r["status"] in ("unsupported", "lean_failed")
+               for r in rows):
+            return 2
         return 2 if refused and (not args.partial or refused == len(names)) else 0
-    except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as ex:
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as ex:
         print(f"antt2lean: {ex}", file=sys.stderr)
         return 1
