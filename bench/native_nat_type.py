@@ -7,9 +7,13 @@ import subprocess
 import sys
 
 from antt2lean.export import Export
+from .native_nat_checks import check_concrete, check_changed_subtraction
 
 ROSTER = Path(__file__).with_name("native_nat_type_roster.json")
 NAME = "native.Str.NatType"
+LAWS = "native.Laws.CoreNatLaws"
+HOM = "native.Str.IsNatHom"
+OPEN = {"native.Str.nat_over", "native.Nat.Mathlibℕ≡Nativeℕ"}
 
 
 def verify_report(data, roster):
@@ -18,9 +22,28 @@ def verify_report(data, roster):
         raise ValueError("request population or original declaration digests drifted")
     if data["reprove"] is not False or any(r["status"] == "reproved" for r in data["items"]):
         raise ValueError("native original-proof cohort forbids replacement proofs")
-    nat_type = next(r for r in rows if r["name"] == NAME)
+    substitutions = set(data["interpreted_names"]) & roster.keys()
+    if substitutions:
+        raise ValueError(f"requested declarations replaced by interpretations: {sorted(substitutions)}")
+    by_name = {row["name"]: row for row in rows}
+    for name, row in by_name.items():
+        if name in OPEN:
+            continue
+        if name in (LAWS, HOM):
+            expected = {"structure"}
+        elif name.startswith((LAWS + ".", HOM + ".")):
+            expected = {"definition", "proof_term"}
+        else:
+            expected = {"definition"}
+        if row["status"] not in expected or row.get("axioms") != []:
+            raise ValueError(f"{name} lost its axiom-free original replay")
     return {"requested": len(rows), "counts": Counter(r["status"] for r in rows),
-            "NatType": nat_type["status"], "reject_reasons": Counter(
+            "NatType": by_name[NAME]["status"],
+            "projections": {
+                rec: Counter(r["status"] for r in rows if r["name"].startswith(rec + "."))
+                for rec in (LAWS, HOM)
+            },
+            "reject_reasons": Counter(
                 (r.get("reason") or "(unspecified)").splitlines()[0]
                 for r in rows if r["status"] in ("lean_failed", "unsupported"))}
 
@@ -40,14 +63,11 @@ def main():
     for name in roster:
         command.extend(("--name", name))
     subprocess.run(command, check=True)
-    subprocess.run(["lean", str(args.out / "Translated.lean")], check=True, timeout=600)
+    subprocess.run(["lean", "-j2", str(args.out / "Translated.lean")], check=True, timeout=600)
     data = json.loads((args.out / "report.json").read_text())
     summary = verify_report(data, roster)
-    if summary["NatType"] != "definition":
-        raise ValueError("source NatType alias did not check with its dependencies")
-    nat_type = next(r for r in data["items"] if r["name"] == NAME)
-    if nat_type.get("axioms") != []:
-        raise ValueError("translated NatType depends on an axiom or lacks an axiom audit")
+    summary["concrete_checks"] = check_concrete(args.out)
+    summary["changed_subtraction_rejected_by"] = check_changed_subtraction(args.out)
     rendered = json.dumps(summary, ensure_ascii=False, indent=2)
     (args.out / "summary.json").write_text(rendered + "\n")
     print(rendered)

@@ -9,11 +9,11 @@ permissions:
   contents: read
 concurrency:
   group: checks-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   lean:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -25,10 +25,6 @@ jobs:
         run: |
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Check export vectors and Lean negative controls
-        run: |
-          lean --version
-          ANTT_ROOT="$PWD/upstream/antt" python3 -m unittest discover -s tests -v
       - uses: actions/cache@v4
         id: tools
         with:
@@ -59,15 +55,48 @@ jobs:
           path: |
             native.bin
             rattle-lists.bin
-      - name: Verify original core and elaborated module replay
-        run: ANTT_ROOT="$PWD/upstream/antt" python3 -m unittest discover -s tests -p test_replay.py -v
+      - name: Check all tests with Lean and both built kernels
+        run: |
+          lean --version
+          ANTT_ROOT="$PWD/upstream/antt" python3 -m unittest discover -s tests -v
       - name: Check the complete original subtraction proof and replay its evidence
         run: |
           python3 -m antt2lean native.bin --name std.Nat.sub-le --original-closure --out build/sub
           python3 -m antt2lean native.bin --name std.Nat.sub-le --original-closure --verify build/sub
           python3 -m bench.original_sub build/sub/report.json
-      - name: Measure all exported namespaces
-        run: python3 -m bench.census native.bin build/census
+      - name: Replay typed native text through a clean wheel install
+        run: |
+          export ELAN_TOOLCHAIN="$(cat lean-toolchain)"
+          upstream/antt/target/release/antt-export --natives -o "$RUNNER_TEMP/native-text.bin" upstream/antt/lib/native-text/src
+          python3 -m pip wheel --disable-pip-version-check --no-deps -w "$RUNNER_TEMP/antt-wheel" .
+          python3 -m venv "$RUNNER_TEMP/antt-venv"
+          "$RUNNER_TEMP/antt-venv/bin/python" -m pip install --no-index --no-deps "$RUNNER_TEMP"/antt-wheel/*.whl
+          export ANTT_ROOT="$PWD/upstream/antt"
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/antt-venv/bin/antt2lean-demo" --both
+          lean build/frames/FrameProof.lean
+          "$RUNNER_TEMP/antt-venv/bin/antt2lean" native-text.bin --prefix text.TextExamples. \
+            --with-dependencies --no-reprove --out accepted-text
+          lean accepted-text/Translated.lean
+      - name: Replay the 96 original RattleLists declarations without reproof
+        run: |
+          python3 -m antt2lean rattle-lists.bin --prefix RattleLists. \
+            --with-dependencies --no-reprove --timeout 600 --out build/rattle-lists
+          lean build/rattle-lists/Translated.lean
+          python3 -m bench.rattle_lists_gate build/rattle-lists/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rattle-original-proofs
+          path: build/rattle-lists
+      - name: Check the demonstration with both kernels and Lean
+        run: |
+          export ANTT_ROOT="$PWD/upstream/antt"
+          python3 -m antt2lean examples/Structures.antt --both
+          lean build/Translated.lean
+          python3 -m antt2lean examples/PacketLabel.antt --native-extension string \
+            --both --no-reprove --out build/packet-label
+          lean build/packet-label/Translated.lean
       - name: Measure frozen NatType consumers with checked dependencies
         run: python3 -m bench.native_nat_type native.bin build/native-nat-type
       - uses: actions/upload-artifact@v4
@@ -75,8 +104,8 @@ jobs:
         with:
           name: native-nat-type-originals
           path: build/native-nat-type
-      - name: Check original recursive and dependent examples in both kernels and Lean
-        run: ANTT_ROOT="$PWD/upstream/antt" python3 -m unittest discover -s tests -p test_upstream_advanced.py -v
+      - name: Measure all exported namespaces
+        run: python3 -m bench.census native.bin build/census
       - name: Replay upstream independent fixtures
         run: python3 -m bench.upstream upstream/antt build/upstream-fixtures
       - uses: actions/upload-artifact@v4
@@ -87,33 +116,3 @@ jobs:
             build/census
             build/sub
             build/upstream-fixtures
-      - name: Replay typed native text through a clean wheel install
-        run: |
-          export ELAN_TOOLCHAIN="$(cat lean-toolchain)"
-          upstream/antt/target/release/antt-export --natives -o "$RUNNER_TEMP/native-text.bin" upstream/antt/lib/native-text/src
-          python3 -m pip wheel --disable-pip-version-check --no-deps -w "$RUNNER_TEMP/antt-wheel" .
-          python3 -m venv "$RUNNER_TEMP/antt-venv"
-          "$RUNNER_TEMP/antt-venv/bin/python" -m pip install --no-index --no-deps "$RUNNER_TEMP"/antt-wheel/*.whl
-          cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/antt-venv/bin/antt2lean" native-text.bin --prefix text.TextExamples. \
-            --with-dependencies --no-reprove --out accepted-text
-          lean accepted-text/Translated.lean
-      - name: Replay original Rattle compiler cases without reproof
-        run: |
-          python3 -m antt2lean rattle-lists.bin --prefix RattleLists.Cases. \
-            --with-dependencies --no-reprove --out build/rattle-cases
-          lean build/rattle-cases/Translated.lean
-          python3 -m bench.rattle_gate build/rattle-cases/report.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: rattle-original-proofs
-          path: build/rattle-cases
-      - name: Check the demonstration with both kernels and Lean
-        run: |
-          export ANTT_ROOT="$PWD/upstream/antt"
-          python3 -m antt2lean examples/Structures.antt --both
-          lean build/Translated.lean
-          python3 -m antt2lean examples/PacketLabel.antt --native-extension string \
-            --both --no-reprove --out build/packet-label
-          lean build/packet-label/Translated.lean

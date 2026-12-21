@@ -10,10 +10,32 @@ and theorems proved in Lean. A Lean proof certifies its emitted statement.
 The interpretation of AnTT in Lean remains a separate proof obligation.
 Unsupported cubical constructions must stay visible in coverage reports.
 
-## Run after installing the pinned Lean toolchain
+## First proof
+
+From the checkout, use Python 3.11 or newer and Lean 4.19.0. With these
+tools installed the first example runs offline and needs no AnTT build.
 
 ```sh
-python -m pip install .
+python -m pip install --no-deps .
+antt2lean-demo
+lean build/frames/FrameProof.lean
+```
+
+A sensor frame has a count in its type. The [AnTT program](antt2lean/demo/Frames.core.antt)
+walks the payload and constructs a witness that its count always matches
+the type. The standalone Lean file uses that witness to prove
+`length_matches` for every frame. It also evaluates a two-reading example.
+Inspect `build/frames/report.json` for the seven declarations and their
+axiom audits. The packaged export was checked with both pinned AnTT kernels.
+
+To check the source yourself, set `ANTT_ROOT` to the upstream
+`antt` directory containing the three built tools. Run
+`antt2lean-demo --both` to check the source in both kernels and compare
+every declaration with the packaged export before Lean runs.
+
+## Translate your own export
+
+```sh
 antt2lean checked.bin --prefix MyModule. --with-dependencies --out build/my-module
 lean build/my-module/Translated.lean
 ```
@@ -100,6 +122,7 @@ The source toolchain is pinned to Rattle's upstream AnTT revision
 ANTT_ROOT=/path/to/rattle/antt python -m unittest discover -s tests -v
 "$ANTT_ROOT/target/release/antt-export" --natives -o native.bin "$ANTT_ROOT/lib/native/src"
 python -m bench.census native.bin build/native
+python -m bench.native_nat_type native.bin build/native-nat-type
 python -m bench.upstream "$ANTT_ROOT" build/upstream
 # Optional broader stress sweep:
 python -m bench.upstream "$ANTT_ROOT" build/upstream-all --all
@@ -134,6 +157,47 @@ definitions, proof transport through a general model of AnTT, full
 dependent record coverage, general HITs, and univalent computation are
 not established by these checks.
 
+### Replaying the native natural-number interface
+
+The native NatType benchmark fixes 268 exported declaration names and digests.
+It requests each declaration with its imports, disables replacement proofs
+and asks Lean to recheck the accepted file. Its denominator differs from the
+namespace census, where namespaces are intentionally isolated.
+
+On the pinned export, **266 of 268** requested declarations check with
+empty Lean axiom reports. These include 150 proof terms, 114 definitions
+and two structures. All 242 projections of `CoreNatLaws` and all 12 of
+`IsNatHom` are included. The gate checks every accepted name individually,
+including its original digest. The two open cases are `native.Str.nat_over`
+(dependent path) and `native.Nat.Mathlibℕ≡Nativeℕ` (structure identity).
+The report lists imported declarations separately, including failed imports
+and any named interpretations used instead.
+
+An abstract natural-number structure can store order evidence in `Type`.
+For instance, `suc-le-suc_iff` must carry maps in both directions between
+order witnesses. AnTT's `↔` becomes a pair of functions when either operand
+can carry data. The same distinction sends `∨₁` to the truncation of a sum.
+The Lean `Iff` and `Or` shortcuts apply only to known propositions. A bare
+natural-order operation stored in the corresponding record field uses
+`PLift` to retain its proof at the required universe. A dependent pair such
+as the fiber of a function between two universes keeps both universe levels
+even when its second component becomes an equality proof in Lean.
+
+The separate `Concrete.lean` file checks the two translated structure values
+against Lean natural-number operations. For each value it checks zero,
+successor, predecessor, addition, multiplication, subtraction, division,
+remainder, exponentiation, minimum and maximum. Three further theorems per
+value relate inhabitance of `≤`, `<` and divisibility to the corresponding
+Lean predicates for all inputs. These 28 checks audit the emitted
+interpretation and are excluded from the 268 original declarations.
+As a negative control the benchmark substitutes addition for one
+subtraction field and requires the corresponding Lean theorem to fail.
+
+A projection like `CoreNatLaws.add_comm` takes a law record as input.
+Checking its original body shows how to recover the field from that input.
+It does not construct an instance satisfying all the laws. The original
+univalence-based transfer between the two number structures remains open.
+
 ### Coverage is not one percentage
 
 | Feature family | Evidence exposed by the tool | Deliberate limit |
@@ -155,7 +219,31 @@ This rules out that shallow correspondence, not a richer embedding.
 The translator refuses the original univalent computation instead of
 silently erasing it.
 
-### Original Rattle compiler cases
+### The compiler's list library
+
+With the same upstream export and replacement proofs disabled, the
+translator at [eabbf4c](https://github.com/ANRGUSC/antt2lean/commit/eabbf4c)
+accepted 26 of 96 declarations under `RattleLists.`. The current run
+checks **all 96** with empty Lean axiom reports. The 63 original proof
+terms and 33 definitions include recursive list operations, membership
+witnesses and arithmetic decisions. The gate fixes each name, the type
+and body digests, the available unfolding digests and the kind of result.
+
+```sh
+"$ANTT_ROOT/target/release/antt-export" --natives -o lists.bin \
+  "$ANTT_ROOT/../rattle/compiler/base/lists/src"
+antt2lean lists.bin --prefix RattleLists. --with-dependencies \
+  --no-reprove --timeout 600 --out build/rattle-lists
+python -m bench.rattle_lists_gate build/rattle-lists/report.json
+lean build/rattle-lists/Translated.lean
+```
+
+This count covers the requested library. The dependency report includes
+refused translations and named interpretations, including natural-number
+comparisons. Use `--original-closure` to require a complete translation
+without interpretations, as in the subtraction example above.
+
+#### The 15 case-analysis declarations within the library
 
 The pinned [compiler list cases](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/compiler/base/lists/src/Cases.antt)
 exercise Boolean branches, option elimination, constructor discrimination
@@ -172,7 +260,7 @@ antt2lean lists.bin --prefix RattleLists.Cases. --with-dependencies \
 python -m bench.rattle_gate build/cases/report.json
 ```
 
-The two arithmetic decisions carry native linear certificates. Lean
+Two arithmetic decisions carry native linear certificates. Lean
 checks their factors, expressions, premises and final inequality using
 [a proved linear evaluator](antt2lean/linear.py). This covers explicit
 linear combinations, including scalar multiplication by a literal. The

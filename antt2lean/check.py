@@ -31,6 +31,10 @@ theorem anttCongrArg {A : Sort u} {B : Sort v} {a b : A}
     (e : a = b) (f : A → B) : f a = f b := congrArg f e
 def anttTransport {A : Sort u} {a b : A}
     (e : a = b) (f : A → Sort v) (x : f a) : f b := Eq.ndrec (motive := f) x e
+theorem anttBranch {A : Sort u} {B : Sort v} {P : Prop}
+    (f : (A → PLift P) → (B → PLift P) → PLift P)
+    (l : A → P) (r : B → P) : P :=
+  (f (fun x => PLift.up (l x)) (fun y => PLift.up (r y))).down
 structure RowCell (label : String) (A : Sort u) (rest : A → Sort v) : Sort (max 1 u v) where
   value : A
   next : rest value
@@ -114,10 +118,43 @@ def antDecRec {A : Sort u} {m : AnttDec A → Sort v}
  | .yes x => y x
  | .no x => n x
 universe w
+theorem anttCongr₂ {A : Sort u} {B : Sort v} {C : Sort w}
+    {a a' : A} {b b' : B} (p : a = a') (q : b = b') (f : A → B → C) :
+    f a b = f a' b' := by cases p; cases q; rfl
 def psumRec {A : Sort u} {B : Sort v} {m : PSum A B → Sort w}
     (l : ∀ a, m (.inl a)) (r : ∀ b, m (.inr b)) : (s : PSum A B) → m s
  | .inl a => l a
  | .inr b => r b
+def natMaxSplit (a b : Nat) (G : Sort u)
+    (le : a ≤ b → Nat.max a b = b → G) (lt : b < a → Nat.max a b = a → G) : G :=
+  if h : a ≤ b then le h (if_pos h) else lt (Nat.lt_of_not_ge h) (if_neg h)
+theorem natCompare (a b : Nat) :
+    match compare a b with
+    | .lt => a < b
+    | .eq => a = b
+    | .gt => b < a := by
+  change match (if a < b then Ordering.lt else if a = b then .eq else .gt) with
+    | .lt => a < b
+    | .eq => a = b
+    | .gt => b < a
+  by_cases h : a < b
+  · rw [if_pos h]; exact h
+  · rw [if_neg h]
+    by_cases e : a = b
+    · rw [if_pos e]; exact e
+    · rw [if_neg e]; exact Nat.lt_of_le_of_ne (Nat.le_of_not_gt h) (Ne.symm e)
+theorem natCompareEq (a b : Nat) (p : compare a b = Ordering.eq) : a = b := by
+  have h := natCompare a b
+  rw [p] at h
+  exact h
+theorem natCompareLt (a b : Nat) (p : compare a b = Ordering.lt) : a < b := by
+  have h := natCompare a b
+  rw [p] at h
+  exact h
+theorem natCompareGt (a b : Nat) (p : compare a b = Ordering.gt) : b < a := by
+  have h := natCompare a b
+  rw [p] at h
+  exact h
 def natLeCases (a b : Nat) (G : Sort u) (le : a ≤ b → G) (lt : b < a → G) : G :=
  if h : a ≤ b then le h else lt (Nat.lt_of_not_ge h)
 theorem natLeBy {a b c d : Nat} (p : a = c) (q : b = d) (h : c ≤ d) : a ≤ b :=

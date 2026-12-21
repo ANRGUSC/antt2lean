@@ -65,6 +65,9 @@ class ArithmeticCertificate(unittest.TestCase):
         double = con("Sum", "le", lit(2), x, y, h, start)
         for name, term, goal in [
             ("same", call("follows", env, lit(1), x, y, fact, z), "ρ 1 ≤ ρ 2"),
+            ("succPlus", call("same", env, con("Ex", "add", up(x), y),
+                              up(con("Ex", "add", x, y)), z), "(ρ 1 + 1) + ρ 2 = (ρ 1 + ρ 2) + 1"),
+            ("badEq", call("same", env, x, y, z), "ρ 1 = ρ 2"),
             ("twice", call("follows", env, lit(1), scale(x), scale(y), double, z), "2 * ρ 1 ≤ 2 * ρ 2"),
             ("badGoal", call("follows", env, lit(1), y, x, fact, z), "ρ 2 ≤ ρ 1"),
             ("badFact", call("follows", env, lit(1), x, y, start, z), "ρ 1 ≤ ρ 2"),
@@ -78,6 +81,6 @@ class ArithmeticCertificate(unittest.TestCase):
             rows.append(Candidate(name,
                 f"theorem {name} (ρ : Nat → Nat) {assumptions} : {goal} := {proof}", "test"))
         _, audits, failed = screen(rows)
-        self.assertEqual(set(failed), {"badGoal", "badFact", "badWeight"}, failed)
-        for name in ("same", "twice", "conflict"):
+        self.assertEqual(set(failed), {"badGoal", "badFact", "badWeight", "badEq"}, failed)
+        for name in ("same", "twice", "conflict", "succPlus"):
             self.assertEqual(audits["Antt." + name], [])

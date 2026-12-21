@@ -8,7 +8,7 @@ scratch. It does not recreate the upstream polynomial tally implementation.
 from .export import Term
 
 ARITH = "Prim.Native.Nat.Arith."
-CERTIFICATES = {ARITH + "follows", ARITH + "clash"}
+CERTIFICATES = {ARITH + "follows": 6, ARITH + "clash": 3, ARITH + "same": 4}
 
 
 def certificate(renderer, name, args, ctx):
@@ -66,6 +66,9 @@ def certificate(renderer, name, args, ctx):
     if name == ARITH + "follows":
         _, c, a, b, s, z = args
         return app("AnttLinear.follows", emit(c), form(a), form(b), facts(s), emit(z))
+    if name == ARITH + "same":
+        _, a, b, z = args
+        return app("AnttLinear.same", form(a), form(b), emit(z))
     _, s, z = args
     return app("AnttLinear.clash", facts(s), emit(z))
 
@@ -163,5 +166,9 @@ theorem clash (s : Facts ρ) (z : gap s.l.cs (up s.r).cs ≤ 0) : False := by
 theorem follows (c : Nat) (a b : Form ρ) (s : Facts ρ)
     (z : gap (add (scale c (up b)) s.l).cs (up (add (scale c a) s.r)).cs ≤ 0) : a.n ≤ b.n :=
   Nat.le_of_not_gt (fun neg => clash (le c (up b) a neg s) z)
+theorem same (a b : Form ρ) (z : gap a.cs b.cs + gap b.cs a.cs ≤ 0) : a.n = b.n := by
+  rw [← a.ok, ← b.ok]
+  exact Nat.le_antisymm (ofGap ρ 0 _ _ (Nat.le_trans (Nat.le_add_left _ _) z))
+    (ofGap ρ 0 _ _ (Nat.le_trans (Nat.le_add_right _ _) z))
 end AnttLinear
 """

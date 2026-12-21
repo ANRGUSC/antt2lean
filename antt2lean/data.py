@@ -19,6 +19,7 @@ class Generated:
     families: tuple
     eliminators: tuple = ()
     computations: tuple = ()
+    direct_recursor: bool = False
 
 
 def declaration(item, renderer):
@@ -90,6 +91,9 @@ def declaration(item, renderer):
         headers.append(f"inductive {head} : {renderer.term(formation, context)} where")
     nc = r.u32()
     rules = []
+    # For a single monomorphic family without parameters the Lean recursor
+    # has the same argument order precisely when no method needs a shuffle.
+    direct_recursor = ns == 1 and arity == 0 and not params
     for k in range(nc):
         ctor, sort, dims = r.string(), r.u32(), r.u32()
         if sort >= ns:
@@ -124,6 +128,7 @@ def declaration(item, renderer):
             fs[n - 1 - a.value] if a.tag == 1 and a.value < n else next(order)
             for a in args
         ]
+        direct_recursor &= interleaved == fs + hs
         old_method = f"x{len(params) + ns + k}"
         method_rows[sort].append(
             f"(fun {' '.join(fs + hs)} => ({old_method} {' '.join(interleaved)}))"
@@ -180,4 +185,4 @@ def declaration(item, renderer):
             f"({e_lets} {l} = {rr}) := rfl"
         )
         computations.append((ctor, rule_name, proof))
-    return Generated("\n".join(lines), families, tuple(adapters), tuple(computations))
+    return Generated("\n".join(lines), families, tuple(adapters), tuple(computations), direct_recursor)
