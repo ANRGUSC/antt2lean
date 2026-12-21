@@ -35,6 +35,36 @@ class Terms(unittest.TestCase):
             with self.assertRaises(Unsupported):
                 Renderer().term(t)
 
+    def test_truncation_and_pair_with_proof_field(self):
+        r = Renderer()
+        trunc = "Prim.∥◌∥₁"
+        self.assertEqual(r.term(call(trunc, nat)), "(AnttTrunc Nat)")
+        self.assertIn(trunc, r.interpretations)
+        zero = Term(52, ("nat", b""))
+        eq = call("std.Path.◌≡◌", nat, zero, zero)
+        pair = Term(9, ("0", "1"), (nat, eq))
+        self.assertEqual(r.term(pair), "(PSigma (fun (x0 : Nat) => (@Eq Nat (0 : Nat) (0 : Nat))))")
+        # No claim of coverage for the higher constructor or recursor.
+        with self.assertRaises(Unsupported):
+            r.term(Term(14, trunc))
+
+    @unittest.skipUnless(shutil.which("lean"), "Lean required")
+    def test_truncation_universe_and_no_computational_extractor(self):
+        trunc = "Prim.∥◌∥₁"
+        r = Renderer()
+        small = r.term(call(trunc, nat))
+        large = r.term(call(trunc, Term(5, (0, ()))))
+        _, audit, failed = screen([
+            Candidate("small", f"abbrev small : Type := {small}", "test"),
+            Candidate("large", f"abbrev large : Type 1 := {large}", "test"),
+            Candidate("intro", "def intro : small := ⟨⟨⟨7⟩⟩⟩", "test"),
+            Candidate("extract", "def extract (x : small) : Nat := x.down.down.elim id", "negative"),
+        ])
+        self.assertEqual(set(failed), {"extract"}, failed)
+        self.assertEqual(audit["Antt.small"], [])
+        self.assertEqual(audit["Antt.large"], [])
+        self.assertEqual(audit["Antt.intro"], [])
+
     @unittest.skipUnless(shutil.which("lean"), "Lean required")
     def test_integer_interpretations_and_decidability(self):
         n = lambda i: Term(52, ("nat", bytes((i,)) if i else b""))
@@ -120,3 +150,42 @@ class Terms(unittest.TestCase):
         _, strict = translate(e, e.items, reprove=False)
         self.assertEqual([r["status"] for r in strict],
                          ["proof_term", "unsupported", "unsupported"])
+
+    @unittest.skipUnless(shutil.which("lean"), "Lean required")
+    def test_nested_pointwise_congruence_checks_in_lean(self):
+        apply = lambda f, x: Term(8, args=(f, x))
+        at_i = lambda p: Term(37, args=(p, Term(1, 0)))
+        point = at_i(Term(1, 1))
+        f, g = Term(1, 3), Term(1, 2)
+        expr = Term(36, args=(apply(f, apply(g, point)),))
+        renderer = Renderer()
+        emitted = renderer.term(expr, ("f", "g", "p"))
+        self.assertIn("core:pointwise-path-congruence", renderer.interpretations)
+        sig = "(f g : Nat → Nat) {a b : Nat} (p : a = b)"
+        candidates = [
+            Candidate("good", f"theorem good {sig} : f (g a) = f (g b) := {emitted}", "test"),
+            Candidate("bad", f"theorem bad {sig} : f (g a) = g (f b) := {emitted}", "negative"),
+        ]
+        _, audited, failed = screen(candidates)
+        self.assertEqual(set(failed), {"bad"}, failed)
+        self.assertEqual(audited["Antt.good"], [])
+        for bad_body in (
+            apply(at_i(Term(1, 2)), point),
+            Term(7, args=(at_i(Term(1, 1)),)),
+        ):
+            with self.assertRaises(Unsupported):
+                Renderer().term(Term(36, args=(bad_body,)), ("f", "g", "p"))
+
+    @unittest.skipUnless(shutil.which("lean"), "Lean required")
+    def test_projection_congruence_checks_in_lean(self):
+        path = Term(37, args=(Term(1, 1), Term(1, 0)))
+        expr = Term(36, args=(Term(11, "fst", (path,)),))
+        renderer = Renderer()
+        emitted = renderer.term(expr, ("p",))
+        sig = "{a b : Nat × Nat} (p : a = b)"
+        _, audited, failed = screen([
+            Candidate("good", f"theorem good {sig} : a.fst = b.fst := {emitted}", "test"),
+            Candidate("bad", f"theorem bad {sig} : a.fst = b.snd := {emitted}", "negative"),
+        ])
+        self.assertEqual(set(failed), {"bad"}, failed)
+        self.assertEqual(audited["Antt.good"], [])
