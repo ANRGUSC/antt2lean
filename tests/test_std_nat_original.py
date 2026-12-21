@@ -66,7 +66,7 @@ class StdNatOriginal(unittest.TestCase):
         self.assertEqual(len(roster["targets"]), 280)
         initial, minima = zip(*roster["targets"].values())
         self.assertEqual(counts(initial), dict(accepted=80, closed=45, strict=44))
-        self.assertEqual(counts(minima), dict(accepted=172, closed=70, strict=44))
+        self.assertEqual(counts(minima), dict(accepted=216, closed=71, strict=44))
         levels = dict(zip(roster["targets"], minima))
         check_minima(levels, roster)
         levels["std.Nat.sub-le"], levels["std.Nat.add_comm"] = 2, 3

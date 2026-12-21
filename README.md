@@ -42,7 +42,7 @@ and disable replacement proofs. Each row measures a separate population.
 | --- | ---: | --- |
 | [Rattle compiler lists](#the-compilers-list-library) | 96 / 96 | 63 proof terms and 33 definitions, with interpreted dependencies |
 | [Native natural-number interface](#replaying-the-native-natural-number-interface) | 266 / 268 | Includes 254 projections from records supplied as inputs |
-| [Standard-library natural numbers](bench/std_nat_original.md) | 172 / 280 | 70 pass with every dependency, including 44 with no recorded interpretations |
+| [Standard-library natural numbers](bench/std_nat_original.md) | 216 / 280 | 71 pass with every dependency, including 44 with no recorded interpretations |
 
 For a complete example of the strictest check, follow the
 [subtraction proof](#replay-a-proof-with-its-own-arithmetic). It uses the

@@ -349,6 +349,11 @@ def path_motive(term):
         return False
     while term.tag == 7:
         term, = term.args
+    return path_result(term)
+
+
+def path_result(term):
+    """A path, possibly after additional products (also Prop in Lean)."""
     while term.tag == 6:
         term = term.args[1]
     h, args = term.spine()
@@ -457,6 +462,7 @@ class Renderer:
         self.local_eliminators = set()
         self.branchers = set()
         self.direct_recursors = set()
+        self.recursor_parameters = {}
         self.guarded_helpers = {}
         self.active_guards = ()
         self.kernel_only = kernel_only
@@ -955,6 +961,16 @@ class Renderer:
                 f = at_levels(ident(name), h.levels)
                 if name in self.kernel_only:
                     self.requires_kernel_reduction = True
+            elif (name == "Prim.absurd" and name in self.original_names
+                  and h.levels == ((0, ()),) and len(args) >= 2 and path_result(args[0])):
+                # The original absurd eliminates into Type. PLift preserves
+                # the equality goal without replacing the eliminator.
+                lifted = app(at_levels(ident(name), h.levels), app("PLift", emit(args[0])),
+                             emit(args[1]))
+                f = app("PLift.down", lifted)
+                self.interpretations.add("core:lifted-empty-path")
+                self.requires_kernel_reduction = True
+                args = args[2:]
             elif (name == "Prim.absurd" and name not in self.original_names
                   and len(args) >= 2 and args[1].tag == 1):
                 # A list fold into Type can carry a lifted empty base case.
@@ -1079,12 +1095,15 @@ class Renderer:
             if f:
                 self.interpretations.add(h.value)
             if not f and h.value in self.local_eliminators:
-                if (h.value in self.direct_recursors and len(h.levels) == 1
-                        and args and path_motive(args[0])):
+                params = self.recursor_parameters.get(h.value, 0)
+                if (h.value in self.direct_recursors and h.levels
+                        and len(args) > params and path_motive(args[params])):
                     # The exact exported wrapper expects Type u. The same
                     # generated recursor at Sort 0 accepts a Prop-valued
                     # equality motive. Keep every original method and index.
-                    f = "@" + ident(h.value) + ".rec.{0}"
+                    # Lean puts the motive universe first, AnTT last.
+                    levels = ((0, ()),) + h.levels[:-1]
+                    f = "@" + at_levels(ident(h.value) + ".rec", levels)
                     self.interpretations.add("core:prop-valued-path-motive")
                 else:
                     f = "@" + at_levels(ident(h.value) + "_elim", h.levels)
@@ -1182,12 +1201,8 @@ def negative_path(sig, body, negation):
     return ty, reduced
 
 
-def translate(e, names, lean="lean", timeout=180, reprove=True, *, original_names=()):
-    """Use the exported declarations for original_names, even when mappings exist.
-
-    For those names refuse replacement proofs, missing dependencies and absent
-    eliminators. This choice is local to the translation, not a registry edit.
-    """
+def _candidates(e, names, reprove, original_names):
+    """Render from the export before screening. Results are populated after Lean runs."""
     original_names = frozenset(original_names)
     if original_names:
         names = tuple(names)
@@ -1200,6 +1215,7 @@ def translate(e, names, lean="lean", timeout=180, reprove=True, *, original_name
     eliminators = set()
     branchers = set()
     direct_recursors = set()
+    recursor_parameters = {}
     guarded_helpers = {}
     seals = {}
     kernel_only = set()
@@ -1231,6 +1247,7 @@ def translate(e, names, lean="lean", timeout=180, reprove=True, *, original_name
                     eliminators.add(family)
                     if generated.direct_recursor:
                         direct_recursors.add(family)
+                        recursor_parameters[family] = generated.recursor_parameters
                 if generated.computations:
                     result["iota_rules"] = []
                     for ctor, law, code in generated.computations:
@@ -1300,6 +1317,7 @@ def translate(e, names, lean="lean", timeout=180, reprove=True, *, original_name
             r.local_eliminators = eliminators
             r.branchers = branchers
             r.direct_recursors = direct_recursors
+            r.recursor_parameters = recursor_parameters
             r.guarded_helpers = guarded_helpers
             r.active_guards = active
             if active and helper:
@@ -1370,6 +1388,16 @@ def translate(e, names, lean="lean", timeout=180, reprove=True, *, original_name
                 result["set_level_interpretations"] = sorted(r.interpretations)
         except (Unsupported, RecursionError) as ex:
             result["reason"] = str(ex)
+    return rows, results, fallback
+
+
+def translate(e, names, lean="lean", timeout=180, reprove=True, *, original_names=()):
+    """Use the exported declarations for original_names, even when mappings exist.
+
+    For those names refuse replacement proofs, missing dependencies and absent
+    eliminators. This choice is local to the translation, not a registry edit.
+    """
+    rows, results, fallback = _candidates(e, names, reprove, original_names)
     source, deps, fail = screen(rows, lean, timeout)
     retry = fail.keys() & fallback.keys()
     if retry:
@@ -1392,6 +1420,12 @@ def translate(e, names, lean="lean", timeout=180, reprove=True, *, original_name
         for result in results:
             if result.get("lean") in retry:
                 result["status"] = "reproved"
+    _record_checks(results, deps, fail)
+    return source, results
+
+
+def _record_checks(results, deps, fail):
+    """Attach fresh axiom and failure reports to each generated candidate."""
     for result in results:
         if result["status"] != "unsupported":
             n = result["lean"]
@@ -1420,4 +1454,3 @@ def translate(e, names, lean="lean", timeout=180, reprove=True, *, original_name
                 for key in ("status", "reason", "axioms"):
                     if key in first:
                         result["eliminator_" + key] = first[key]
-    return source, results
