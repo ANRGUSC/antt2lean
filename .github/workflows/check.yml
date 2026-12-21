@@ -21,8 +21,6 @@ jobs:
           repository: anthropics/rattle
           ref: 3237c1496bb7566637d2bacf51c67d8c984d4e56
           path: upstream
-          sparse-checkout: |
-            antt
       - name: Install Lean
         run: |
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -76,6 +74,18 @@ jobs:
           "$RUNNER_TEMP/antt-venv/bin/antt2lean" native-text.bin --prefix text.TextExamples. \
             --with-dependencies --no-reprove --out accepted-text
           lean accepted-text/Translated.lean
+      - name: Replay original Rattle compiler cases without reproof
+        run: |
+          upstream/antt/target/release/antt-export --natives -o rattle-lists.bin upstream/rattle/compiler/base/lists/src
+          python3 -m antt2lean rattle-lists.bin --prefix RattleLists.Cases. \
+            --with-dependencies --no-reprove --partial --out build/rattle-cases
+          lean build/rattle-cases/Translated.lean
+          python3 -m bench.rattle_gate build/rattle-cases/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rattle-original-proofs
+          path: build/rattle-cases
       - name: Check the demonstration with both kernels and Lean
         run: |
           export ANTT_ROOT="$PWD/upstream/antt"
