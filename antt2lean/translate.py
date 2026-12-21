@@ -366,6 +366,30 @@ PROPS = {
 }
 
 
+
+def path_application_context(body, hole):
+    """Abstract one and the same p@i through a binder-free application tree."""
+    nodes, values, witnesses = [(body, False)], [], []
+    while nodes:
+        t, done = nodes.pop()
+        if done:
+            arg, fn = values.pop(), values.pop()
+            values.append(Term(8, args=(fn, arg)))
+        elif (t.tag == 37 and len(t.args) == 2
+              and t.args[1].tag == 1 and t.args[1].value == 0):
+            witnesses.append(t.args[0])
+            values.append(Term(-1, hole))
+        elif t.tag == 8:
+            fn, arg = t.args
+            nodes.extend(((t, True), (arg, False), (fn, False)))
+        else:
+            # Do not descend under binders or into other core constructs.
+            # Their remaining interval uses still fail in the renderer.
+            values.append(t)
+    if witnesses and all(p == witnesses[0] for p in witnesses):
+        return witnesses[0], values[0]
+    return None
+
 class Renderer:
     def __init__(self, known=(), kernel_only=()):
         self.known = set(known)
@@ -442,23 +466,10 @@ class Renderer:
             self.interpretations.add("core:path-with-constant-family")
         elif h.tag == 36 and len(h.args) == 1:
             body = h.args[0]
-            function, applied = body.spine()
-            paths = [
-                (i, t.args[0]) for i, t in enumerate(applied)
-                if t.tag == 37 and len(t.args) == 2
-                and t.args[1].tag == 1 and t.args[1].value == 0
-            ]
-            if paths and all(p == paths[0][1] for _, p in paths):
-                # ExtLam i. f (... p @ i ...) gives congruence in an
-                # otherwise dimension-free first-order application context.
-                # Every other use of i still fails under the unavailable
-                # dimension binder. Two distinct paths need a different rule.
-                witness = at(paths[0][1], None)
-                hole = f"pcong{len(ctx)}"
-                positions = {i for i, _ in paths}
-                motive = function
-                for i, t in enumerate(applied):
-                    motive = Term(8, args=(motive, Term(-1, hole) if i in positions else t))
+            hole = f"pcong{len(ctx)}"
+            if (context := path_application_context(body, hole)) is not None:
+                path, motive = context
+                witness = at(path, None)
                 f = app("congrArg", f"(fun {hole} => {at(motive, None)})", witness)
                 self.interpretations.add("core:pointwise-path-congruence")
             else:
