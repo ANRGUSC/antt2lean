@@ -17,6 +17,9 @@ set_option maxRecDepth 4096
 set_option linter.unusedVariables false
 namespace Antt
 universe u v
+-- A set-level interpretation of propositional truncation. Nonempty keeps
+-- the witness inaccessible computationally, and the lifts preserve Type u.
+abbrev AnttTrunc (A : Type u) : Type u := ULift.{u, 0} (PLift (Nonempty A))
 theorem anttCongrArg {A : Sort u} {B : Sort v} {a b : A}
     (e : a = b) (f : A → B) : f a = f b := congrArg f e
 structure RowCell (label : String) (A : Sort u) (rest : A → Sort v) : Sort (max 1 u v) where
