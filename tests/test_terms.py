@@ -35,6 +35,36 @@ class Terms(unittest.TestCase):
             with self.assertRaises(Unsupported):
                 Renderer().term(t)
 
+    def test_truncation_and_pair_with_proof_field(self):
+        r = Renderer()
+        trunc = "Prim.∥◌∥₁"
+        self.assertEqual(r.term(call(trunc, nat)), "(AnttTrunc Nat)")
+        self.assertIn(trunc, r.interpretations)
+        zero = Term(52, ("nat", b""))
+        eq = call("std.Path.◌≡◌", nat, zero, zero)
+        pair = Term(9, ("0", "1"), (nat, eq))
+        self.assertEqual(r.term(pair), "(PSigma (fun (x0 : Nat) => (@Eq Nat (0 : Nat) (0 : Nat))))")
+        # No claim of coverage for the higher constructor or recursor.
+        with self.assertRaises(Unsupported):
+            r.term(Term(14, trunc))
+
+    @unittest.skipUnless(shutil.which("lean"), "Lean required")
+    def test_truncation_universe_and_no_computational_extractor(self):
+        trunc = "Prim.∥◌∥₁"
+        r = Renderer()
+        small = r.term(call(trunc, nat))
+        large = r.term(call(trunc, Term(5, (0, ()))))
+        _, audit, failed = screen([
+            Candidate("small", f"abbrev small : Type := {small}", "test"),
+            Candidate("large", f"abbrev large : Type 1 := {large}", "test"),
+            Candidate("intro", "def intro : small := ⟨⟨⟨7⟩⟩⟩", "test"),
+            Candidate("extract", "def extract (x : small) : Nat := x.down.down.elim id", "negative"),
+        ])
+        self.assertEqual(set(failed), {"extract"}, failed)
+        self.assertEqual(audit["Antt.small"], [])
+        self.assertEqual(audit["Antt.large"], [])
+        self.assertEqual(audit["Antt.intro"], [])
+
     @unittest.skipUnless(shutil.which("lean"), "Lean required")
     def test_integer_interpretations_and_decidability(self):
         n = lambda i: Term(52, ("nat", bytes((i,)) if i else b""))
