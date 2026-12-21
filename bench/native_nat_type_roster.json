@@ -1,0 +1,1072 @@
+{
+  "native.Laws.CoreNatLaws": [
+    "80396a7120be2b7bd41c207d49f4744cfc434ea20952e38513829f81152eb00f"
+  ],
+  "native.Laws.CoreNatLaws.add-div_left": [
+    "1002af47dbdf766471ca7d1543b771320f0d3c18f4db9b4deea70db6b546ac91",
+    "228ec6b4b1e013b0f2ba5a2f48e88e2f1fb9bc10967d5efffe7a1cfb5078ac6f"
+  ],
+  "native.Laws.CoreNatLaws.add-div_right": [
+    "96f57b12a43a0021f5f108c91f90e2edd75d483063c4750ede2469a1603af1d2",
+    "4e735b3c36243e285a7826c33aa0f0faad928ab5dc3510004bf9692d045baca8"
+  ],
+  "native.Laws.CoreNatLaws.add-le-add": [
+    "7a652caa50f88e921ee8ed839acf3a4005c8f6b2d84c9e1239282eaf1b635b99",
+    "681d16bc537bb88e4a0aaa64604cfb7d5a669bd69fbf0bb92868c03b8f5443d0"
+  ],
+  "native.Laws.CoreNatLaws.add-le-add_iff_right": [
+    "d8cd7c0b2cbf5d289981be0e3788b27e9037d58b7d0d36cb0fb7d1e83ab793de",
+    "b62dca648fdaff149eeda8bc8be3e96e6c8804b02d0739f67dd458e3e38cb689"
+  ],
+  "native.Laws.CoreNatLaws.add-lt-add_iff_right": [
+    "3a37652f252ef3008d182f88171eceeec3d9074d0ceb53c60aa86104dd4ed7cd",
+    "512f0331af853c4e9eed56e50d96ed9a5a46b62505caa730fd17b35af10bf4b0"
+  ],
+  "native.Laws.CoreNatLaws.add-lt-add_of_le_of_lt": [
+    "15673baa58c673372862ce5028d88aac16898d8cce061625b090d01f0a833021",
+    "8fc371717434292ce8556dc2bbdeffc7d50a9eaa29327a07cfa2e0ba9722385a"
+  ],
+  "native.Laws.CoreNatLaws.add-lt-add_of_lt_of_le": [
+    "d82b35428aaee20029f3023c45238f1e32000288ee83c0fa28be8909fbb1601f",
+    "d09a502585b1609652f8166dfb83aa099919b8d22a82a8da619bc142aca64cac"
+  ],
+  "native.Laws.CoreNatLaws.add-max-add_right": [
+    "296c0be7c7f8f93444ac547d1cb13f974723b2e92701045826e0ec22af2b245a",
+    "4665485f9b172ad955a376d0d0f4d35221194117f2e91806b1cb44f50c5a59b3"
+  ],
+  "native.Laws.CoreNatLaws.add-min-add_right": [
+    "64ef21e0d88b554a902fb60a8b4fc6693fd0b9717742d406a579932901e44350",
+    "3495f5a9e42c4d93b6d6a44f6d2f1d324ffa61510af1d6fe4f7e7466ca57767d"
+  ],
+  "native.Laws.CoreNatLaws.add-mod": [
+    "9d1bf65d386666a2f0a515027c5ba46d767c28b6d643a0e7bc405d15cd13610d",
+    "14a58a1bd5aaa601386ffeee3a90eda50d13b58df31641272219a7941c67b2a6"
+  ],
+  "native.Laws.CoreNatLaws.add-mod-mod": [
+    "82f8133b8c961db13a6ef4fe4c47b30f1c66827cbebded8ce79c503d3b93c692",
+    "801dda82e2dd38594ddab9cf838428ee50258a06db87231828c5e235b5a4380f"
+  ],
+  "native.Laws.CoreNatLaws.add-mod_left": [
+    "36a7c15fcc0a0daf7550a0fdcf21de2aeed4c99fb0e576d3883827036f46ff0f",
+    "91fc2eb48ca58a85e68f9958d8251a95756756418de9485cb575e444f46c2514"
+  ],
+  "native.Laws.CoreNatLaws.add-mod_right": [
+    "98807e332872b433e9b7a8e7377ed277b055d6db9cbf3d22ef4d2950262ae30c",
+    "c337b21e7a4deddc81c1ad246e5775697aba1be16334f48124f1d110c8f418eb"
+  ],
+  "native.Laws.CoreNatLaws.add-mul": [
+    "75faa0d6de7d33c8afe07a60d2220942372feb2802885ae9bd94b898de62adf7",
+    "a008332c14ee8155215825b2083a57611ceb7975676030c0fb1d103a507eb486"
+  ],
+  "native.Laws.CoreNatLaws.add-mul-div_left": [
+    "65401803d520e00db35d8c3852378b6bb68905b5c1f4d1f04ccc30b4c171c9ea",
+    "e8d31c9675e7a99f3db9b207b0face4d440388a7aa82b73e28e01d130324d1e2"
+  ],
+  "native.Laws.CoreNatLaws.add-mul-div_right": [
+    "1ea2b4d9ee692ebf3d125355c27adcb25e6f7b64c050ff3a08463f2c51376c17",
+    "61286808895fe47449d680587f98d0b452f7d1b034f78ca6daf627d5f5fd69a3"
+  ],
+  "native.Laws.CoreNatLaws.add-mul-mod_self_left": [
+    "ad757e29d586d10b29cb2ec761c9da33fb0c853399e3ed45dd4d9ab8ab6fdc70",
+    "b0749f8b6c59982392c2249f8f4e4e12ce9a223570525cdd0e3445a50c346791"
+  ],
+  "native.Laws.CoreNatLaws.add-mul-mod_self_right": [
+    "ccabc1b8794058b173963b760e3ec8e1dc84824a1f57229c0277239c642f1248",
+    "cba2474a65284ed25ef5807ca9c6d24b8ba658b97766ab0d46973dcfe094bd19"
+  ],
+  "native.Laws.CoreNatLaws.add-pos_iff": [
+    "a275620945ea8f38223c9ed8161ebdc7524ce078a03b0ce9016269b44d6c0768",
+    "63f1337dc6d3c1e47117c88c3934ff6374ccc15dd3aa73980de2222044b4d299"
+  ],
+  "native.Laws.CoreNatLaws.add-sub_assoc": [
+    "cf036a3f7cd8d5fe4fdc72efecfbc045210ea7ee935a455a3805d61af9e752d4",
+    "22b0ca890fb162ba71011c76c88033074b564bf7466b5535893c49e9bfbd0e97"
+  ],
+  "native.Laws.CoreNatLaws.add-sub_cancel": [
+    "b14b716908d83ff164cde8a7cdfbb7c3b75c990b626097dcad036c2d8c97c62d",
+    "0a4ed2365f5e8a9a8f95539cbcbd7af6e1a643d03c756c2bb40ad2711a5e13f9"
+  ],
+  "native.Laws.CoreNatLaws.add-sub_cancel_left": [
+    "e7fee09019d582af206d0c0fd037f238027f0b70d107b64165386828878ee65f",
+    "4e7ba1dd558985f51600a47f56bc2ba5d1a5e67550039b774930c67cfacf686d"
+  ],
+  "native.Laws.CoreNatLaws.add-sub_of_le": [
+    "21d495bab71bb6d89f81d4a92d19ac6f0381561f66482f04bc812f679a98f8d7",
+    "cb47e6f54b2f0eef64d868fed3d0d35f475ebb28baff93bcacd05f57ce8c42a8"
+  ],
+  "native.Laws.CoreNatLaws.add-suc": [
+    "4f5821750fe1465f28e37604a80b22903f2741d700b8ce05f95dc16a541771a3",
+    "45cd21710f0721aed11022d5fd54f5b0e976f3aa35a73e624186cd4859e5257c"
+  ],
+  "native.Laws.CoreNatLaws.add-zero": [
+    "3054d1e72ddfd5d7d08772e842796bfdfceda5e7b16072678c02edf4bc0aa493",
+    "728d4908c2ba45a09c0e4f753d2e981cc1967fc763c35e5c144433de0495e051"
+  ],
+  "native.Laws.CoreNatLaws.add_assoc": [
+    "84b216f40633aa7225ff22856f6a7d55f1dcce2ab3fb17e996a17116635d3c6b",
+    "3280ac3f71208c5aed3ceb7e1d4095e6716000d632853ee537a013961913b226"
+  ],
+  "native.Laws.CoreNatLaws.add_comm": [
+    "2b01502dd00f529b869a74b109ac9dd61ce324134356bf846915b9c4749d9c85",
+    "1749ce128da8528cf1f9fc7fbb99e7b77d61785c5c49107843cbea143314ee90"
+  ],
+  "native.Laws.CoreNatLaws.add_left_cancel": [
+    "3d11b6bae46ae5c9d6309570a6f4c7c4368b5086392be9f64c772efaee593dd6",
+    "21c474cbe29224e1caa2e4c3bfc9bda0b7c35c43c7017766427e204beeb38840"
+  ],
+  "native.Laws.CoreNatLaws.add_left_comm": [
+    "756f77823c44b56edcbe33233d2ac8fdd5040ae175a12eb5f494232430fc172e",
+    "3aca51527ff76b6725182a65d8d630439ef9c90d36bd8fd0117a691aecad0023"
+  ],
+  "native.Laws.CoreNatLaws.add_right_cancel": [
+    "eac67d51592ea99ada2b568166f76ebc6ce4b6cc18aea40e43d51daaaed49e17",
+    "6a94bbb02b55ac1714f740fb4a7363695552144773a998c24afa0227d06ac576"
+  ],
+  "native.Laws.CoreNatLaws.add_right_comm": [
+    "ec17f6ace3cf59abbcc97322335eb1e50027e7c8d9ac1d7029043c1a9bdb4d0e",
+    "5368bb720e6f4f82804eb6921d8ed5bc3d1c0b6df90b9fc31788ee997d724c60"
+  ],
+  "native.Laws.CoreNatLaws.div-add-mod": [
+    "3761f700483bd49a7462f0fed8f890f73ae2a0cbbe44a937ed7879c03dc8d723",
+    "39e8b08746feafe3d52b1ef47ac11a74eb3f51e2ddce6118d024c43101681d92"
+  ],
+  "native.Laws.CoreNatLaws.div-add-mod'": [
+    "c5d6352176b643d1f351a84f11945ac1d1597a3d72f76b647f360d5b7dd16170",
+    "72a3663e1a1b315b0f31cf3255936a15d8e09f39fafb3ff8c5933e3f95a00aa7"
+  ],
+  "native.Laws.CoreNatLaws.div-div-eq-div-mul": [
+    "1175ebbb50e87cdd2b72da99366f11c0f7385ea076fa3736251b040d8d51712a",
+    "b9b8582223abde73b57120f3f8872cbde36b5625c5047a2bc24e73f7f9449f2d"
+  ],
+  "native.Laws.CoreNatLaws.div-eq-sub-div": [
+    "293a22f7908f6dfce22230523fba9d0a7cc6490d61d1571a3da976cada59a5c2",
+    "62712666868c0869591ea2f65ad80f5d600de267383a81d8fdea4af48863150e"
+  ],
+  "native.Laws.CoreNatLaws.div-eq_of_eq-mul_left": [
+    "ae555ac39653396e69dc32af97bc7810feb63bb3187eede83f2c1d37857a0a2f",
+    "323d93212c499de6ec2390a3c16bd0933182f26c30de2f8c0ca8166df0c88ea8"
+  ],
+  "native.Laws.CoreNatLaws.div-eq_of_eq-mul_right": [
+    "cb6b40cda9996dddb01cd71f2abbac325c06047edb83295d44c58449bdf2213c",
+    "c861a5a8f3bc28068d79ef28bb9af81059070f12f9d2e6858b58bff9fff62639"
+  ],
+  "native.Laws.CoreNatLaws.div-eq_of_lt": [
+    "9f81f1a2d3c31835a7a80df1b2dd7dca9839af282fd078e17283c87cff3d9c10",
+    "9d0d371807ebf5f9da84e88165391029e8c734f7986e5a52fb4059853c088862"
+  ],
+  "native.Laws.CoreNatLaws.div-eq_of_lt-le": [
+    "21226609be7c3efaee9f3116b18edfcdf480d48d7bbe142c9ad48711165f5491",
+    "6ef0ef54ab8dec8e3ccc4198474641c8d8c547d022b0790eab55878b918f0aaf"
+  ],
+  "native.Laws.CoreNatLaws.div-le_of_le-mul": [
+    "881da9352f45c089752186e891f5889e04583694199bbb5a26b3bfc20ee13a2d",
+    "073c26900db1fb13c9c89f184c1cfdf883698cdf57047d490218daa0a63cfb79"
+  ],
+  "native.Laws.CoreNatLaws.div-le_self": [
+    "5e4bec80b2b1dbb5ee381b75b5a966fa3a0910dd0919e7b35401216def6d0a40",
+    "8ec2491eedcebcf01062f06f0d69776dedb3bf38fd8bdaabe0583e8feeb90bd6"
+  ],
+  "native.Laws.CoreNatLaws.div-lt_iff_lt-mul": [
+    "7eb9a6e06587fdaac509f65fde6004a3b17e6b96860f88efd7dfbfd4df11a503",
+    "6b0021a6e06a7ae91aa71ca8af2f8fb7e9c35304563c050e03866d907395023b"
+  ],
+  "native.Laws.CoreNatLaws.div-lt_self": [
+    "68de55cf9d712672f758fe79c98fef111d2f97ca9a272cfe22503b0eb003b48f",
+    "3e9e3ffeebc5a5a8ea8b11d2e31fd0ed3076d6aae61b8e6996eee3258e77b347"
+  ],
+  "native.Laws.CoreNatLaws.div-mul-le_self": [
+    "cba9f4d40a47d7441f09443fdd2a0c363b8e8dbc3ccf8b6d2e116598e67630ce",
+    "532e9bd6d8d0928a30e0fda507d170a7867166ce481b71accc40bed9e32d6dee"
+  ],
+  "native.Laws.CoreNatLaws.div-mul_cancel": [
+    "bf74d91f4f5219b91f8069d55f6d6a5d0d13d71c3257410e2edef629ad801363",
+    "85418220bcaca8bff83c5a5908493b3da62be478cb62fbfe4924c39e79b93388"
+  ],
+  "native.Laws.CoreNatLaws.div-one": [
+    "eb84969efa441fe6f964a821140efdc2e94272c254285cf8632002f98e9d9cbf",
+    "35f726555ef6e776806f7e274d9021a873965358f6637a623ab03bf606872543"
+  ],
+  "native.Laws.CoreNatLaws.div-zero": [
+    "d76ea92ae15d1da006bc5654d05a2d80b167eabc637fbaf9bf64086cfdfcb6da",
+    "f093d5dd8f8fcd1d3fb717b115899145177dd27354665cefd551e5999bf1e499"
+  ],
+  "native.Laws.CoreNatLaws.div_self": [
+    "24d31df5724c8bc358b19ccf481132acbf7cb38dd2cbfaecc6cf38e4cf71302f",
+    "ddb6b7ddd3451c5b87cece9a04c85830b98668bd8f10badf3407a8b3cbcb0550"
+  ],
+  "native.Laws.CoreNatLaws.dvd-add": [
+    "519dba34be4a9dcdc71d965292cec27f9a8d0e9df635ab2de504d190611fdf00",
+    "aa348e7cb0694e777a99f38fca8ab72a2a8f7adadcd24d225e5c677f1d52c0a4"
+  ],
+  "native.Laws.CoreNatLaws.dvd-add_iff_left": [
+    "785228ae3689a380bef57ffaedfa0223cac5087c9020901914c7e5a998a2b663",
+    "46b902507c0c6755ba1f0872e1da6266be710e06bea8210ae243f2252a5d5394"
+  ],
+  "native.Laws.CoreNatLaws.dvd-add_iff_right": [
+    "5eaf303bdf544b76c5fde90645da710d6c67747b57a4677757c81d3740c8efb4",
+    "e42361e3900b9fafde64aa0af88c72eaac478a82bf1668a03bdce25951b6692a"
+  ],
+  "native.Laws.CoreNatLaws.dvd-mod_iff": [
+    "e7dc9fe015197ab07428f8af5bef15ac66c9e2b71052ee930dd4f06eef694d43",
+    "d047de03cff7fbeb01c9fbf9d668b5d850e9de36356e6de074567c9661e1f5ef"
+  ],
+  "native.Laws.CoreNatLaws.dvd-mul_left": [
+    "3fd9f992c3fc38ca1d67596e5140baa0eafb2d40067a3fc818229b4a369382b3",
+    "955ba94b752d603713f43b1b9a3d5aeb114a6d462a579a74096440fa0745cbd1"
+  ],
+  "native.Laws.CoreNatLaws.dvd-mul_left_of_dvd": [
+    "b20e13f2d004d4de7fda92c8c027e84704b7896a88ab3696e5e5d68997c17c74",
+    "382a3f5cac79354ae89a46b5f22c9948d507d63e846584bc019c83a5948ac036"
+  ],
+  "native.Laws.CoreNatLaws.dvd-mul_right": [
+    "3719914ab5a25d453abf624ae8ab1dc13c1fac48c614d099ef063d6dc019c56e",
+    "ba5f0768f93af13f085dc9fa5a2b1bc49d368c561a74d2d90164524c54b3c57c"
+  ],
+  "native.Laws.CoreNatLaws.dvd-mul_right_of_dvd": [
+    "f798684a1dc47e813d7d006274f4c8f4f738e6068b1349edad3735c6baf3e762",
+    "e5983379240425bb43c0c2683ddfbdf6e5348b248958ad67f50a978581a027b1"
+  ],
+  "native.Laws.CoreNatLaws.dvd-one": [
+    "3d4323b0b8d380bb5ff7672e60fecf60ed785af34a020c9f418787a64b4bb5ff",
+    "1d46894792b53b78c2a0efa862db2d8324dba3d09717d9f7f13f529e31dfc4c4"
+  ],
+  "native.Laws.CoreNatLaws.dvd-sub": [
+    "273e15c671736a4645f04f49cad9e1defdeb51fcec78669972c89f61912bae57",
+    "d09b83483440eedd81cf40343973d92e6ed4b4dae521c30bd21a083e43750d5e"
+  ],
+  "native.Laws.CoreNatLaws.dvd-sub_iff_left": [
+    "2556beb992f779f03c854aa1703853f047121e224090730eb74c516bac5b993c",
+    "4967046dcfae7aaa10cb4da106eaa23344123ea0e069cb44e722b8e48a2ca9d3"
+  ],
+  "native.Laws.CoreNatLaws.dvd-sub_iff_right": [
+    "42c2bd252fc51f340d8ab4d4af89f10934326522be77e11bb11b2d84200743bd",
+    "9c7d6795330320d2c332b56f473f940d38cccad6afe38f8ecf22874460f8477d"
+  ],
+  "native.Laws.CoreNatLaws.dvd-zero": [
+    "8fea86658f431e14968017e6993fd568f90fb7199e1e5dd53cbdba945df31948",
+    "353a8b094a96b7ad45ed57abc3af66af44b6f882740ab89ebe89d3ca0a8662c2"
+  ],
+  "native.Laws.CoreNatLaws.dvd_antisymm": [
+    "eee59076b4a1f5f6f3457d825701258d2ede75586b3157c12832646723eacba6",
+    "dd7e24d0882e5167c876e23d2f35f2582f7f77cd15d635bb756815e2a6e9e3db"
+  ],
+  "native.Laws.CoreNatLaws.dvd_iff_mod-eq-zero": [
+    "05999ad4338cb1c77c8b981078b8b9a5573ca070260c7ac1ba239c42b118f82e",
+    "df064a1eef823a40fb1fa9398daf76030e2d51b1928d0519a03c41458a3bd321"
+  ],
+  "native.Laws.CoreNatLaws.dvd_of_mod-eq-zero": [
+    "77f53d2e79e08eb4087690fb349d12f574bcec610a22cf6568078f71c9d3597e",
+    "bca0400b065b908d8b6668f27846aa515bc34922709a6fee40c08824d5a685cf"
+  ],
+  "native.Laws.CoreNatLaws.dvd_of_mul-dvd-mul_left": [
+    "4da222b8e63399b408dac4c67ce0474cdf0bc54f6427ec123ea8ac136532a243",
+    "b0b006cf2bd0392233e5309e53b2f89035e0aab258d5e9d5185e979d7300dca5"
+  ],
+  "native.Laws.CoreNatLaws.dvd_of_mul-dvd-mul_right": [
+    "69ce5a96cef26fa1d338434675f99d6e36dc962d010764dce4e729ce31a12a02",
+    "176fdeea173fd66b1c6d864d18e4a3a729bbbf9abbe7790b125e6712eb13f4eb"
+  ],
+  "native.Laws.CoreNatLaws.dvd_refl": [
+    "1b64d533da97bc012677c81fa8a89ff65fc86fac6e0cdaf117dcae0019d7aec2",
+    "eb5740033bf3ed6f3a8de3dd0fcc3595a95338ecd997dfce74e39f51152aab1f"
+  ],
+  "native.Laws.CoreNatLaws.dvd_trans": [
+    "b39218c404afae25d13181c3c10e2dad7e9f4dbe298e07dc9cf4fb25a8ed8af2",
+    "6099fd9847686d36d45ce6cfa5db96700d4aab8679b54fc7cb96eb739e15a661"
+  ],
+  "native.Laws.CoreNatLaws.emod_pos_of_not-dvd": [
+    "0edec29e10f1c92e520e313d9869a9e562914eb3d71cbef43b1f03bb4f906d33",
+    "c3837eeeda5c40661255209ec093c28c0a1262b94777afc1bdb960437d4ed57e"
+  ],
+  "native.Laws.CoreNatLaws.eq-one_of_dvd-one": [
+    "509a0e2b29a4ed06d855c2d540ac19ef7f369a1a5ddaf9ba7e8f5af31b51f27b",
+    "58e6fc9627ebc1161b26748d394cb1d758af1096591fdcc866670a72c3e244a6"
+  ],
+  "native.Laws.CoreNatLaws.eq-or-lt_of_le": [
+    "d0c766b8eaf66c4df170388986439a2d9dcd9dd79bb7271e92ec703f276c026a",
+    "d288cb5eddae4a19243f1de5e8c8e9cbbc10e0cb66ef018a6005354b8e4c8cc9"
+  ],
+  "native.Laws.CoreNatLaws.eq-sub_of_add-eq": [
+    "7370f036ba0c8d5d38c2a66b537ae158837542ed9b89bea57b8db531bc7da1e0",
+    "597b085ba89ab3aa5ccc670c2cf957961d8d7737d670e6f62f4c9f1ddc4936d4"
+  ],
+  "native.Laws.CoreNatLaws.eq-zero-or-pos": [
+    "dfef2cc96f48b77adb7d3323ba0378ab5a805b763db2004391b2cc4ff491df11",
+    "e849078937c101c428ccf6930039c59313eb29710d504cb744fafdd97a7fa43b"
+  ],
+  "native.Laws.CoreNatLaws.eq-zero_of_zero-dvd": [
+    "dfe24aca63124befe9ef557ce9cf87cfc42e3ddaabc1d64e3b95906cbb3e063b",
+    "b71fb94616475f4629c944b2488171c9147decb9231b2a88d49499d0eceac627"
+  ],
+  "native.Laws.CoreNatLaws.eq_of_mul-eq-mul_left": [
+    "4e438712a328c3e1335899a6e90eff2cbab8f6d6f6f08585a5f5232c367c25be",
+    "4de462b539366d21e7f3c0ee2f6831fa50e9c986457692f1db3c650a8dcc7298"
+  ],
+  "native.Laws.CoreNatLaws.eq_of_mul-eq-mul_right": [
+    "c830d551ec0b144feef42087a48bff7cf650132d4af1872c62e73ffa045a2ef1",
+    "391318293e9546688727e3c685a6f1b58efaf947ff9f14958a74ac02673d49b4"
+  ],
+  "native.Laws.CoreNatLaws.le-add_left": [
+    "25271e73411173c32e007ad8612817eb54f4a54ed184258b7a2c52c615d55423",
+    "8647cd5a7459eda8fcdb00404bc47b24666916673161f8588de2eaa0fa210d01"
+  ],
+  "native.Laws.CoreNatLaws.le-add_right": [
+    "0567cfd95c1690d304ae69ed0f4be0c81b0f7c47e8ee18b600c5d8850a5dfe4c",
+    "40a3d28c58a21be6edb8e6980e596bcaa20abc9d4a7fc9135987cae560328e83"
+  ],
+  "native.Laws.CoreNatLaws.le-div_iff_mul-le": [
+    "6df2b735cc6d601ba9ecbe32d9f4a56f1adb65e8da5028166d404ffd515989b0",
+    "d13d2473631a51086df3bd9e6e2b818fc7e6e14453724b08394aef1d1aeb329c"
+  ],
+  "native.Laws.CoreNatLaws.le-max_left": [
+    "e3dbc8e49aa95ec5ae157834c1a028108c61b73d55679a5550ed6d48f0e2ea99",
+    "5553a9740e73a97fac46421ee9576022b3666a168dadb1b1bbea4dce039b7735"
+  ],
+  "native.Laws.CoreNatLaws.le-max_right": [
+    "b803177a54c6f75e8e287b45324282e3c2feefd47e80025dadce7fe35ae08930",
+    "73f15c75987a8f15e971c246ce0562ef8c28cd8e9d9d7f5ab2b49be39624ab6c"
+  ],
+  "native.Laws.CoreNatLaws.le-min": [
+    "fe80548a76fa90dd81141f710cb7f0337e18b7214d0b0f292c28e27ca42fe0cf",
+    "d315457b5574c13bd7b8877518e1a81c91ae48020d739a5ddebb7800537c27e2"
+  ],
+  "native.Laws.CoreNatLaws.le-mul_of_pos_right": [
+    "ebef09b0fa39ffef3a8baf527df971ec526b8084f5e2858eddcf3b86060be28a",
+    "5994d14ec6d548640660cb67e3a65541a64ceaac028f832e10a9c36bf48c5b50"
+  ],
+  "native.Laws.CoreNatLaws.le-pred_of_lt": [
+    "703f79c8fc83512438105888999943419b0838bd15a073d4acfddf6b0f5d0933",
+    "09f49ac144b373900f64bc086be74a748ac711154e9152c414dd4a981b740506"
+  ],
+  "native.Laws.CoreNatLaws.le-suc": [
+    "af03a430a8c653c96751b21659ca94037752092e9e2733ed596d5b41fa189208",
+    "b6015e8724e5d5c9fafb97dd872fe60c4461278fde170e4aba0bad854953235b"
+  ],
+  "native.Laws.CoreNatLaws.le-suc_iff": [
+    "3e86799ba73bbb30deb229cf2bb7e356d2396c9324c8b54426c96578fb665a7b",
+    "b2b9ff8e2f6c5cf77d63e2c58b43b10a17f23258ab6fd72499f9879fbfea0041"
+  ],
+  "native.Laws.CoreNatLaws.le_antisymm": [
+    "5f7a44739ba769af0492e460089d64ca563bd31a092b9c60c0bb06e2aa98d14f",
+    "fead6ba5b66dce412a0498adfdfc94d8565fb65aa9416a36b25604bee88938b3"
+  ],
+  "native.Laws.CoreNatLaws.le_dest": [
+    "4c066351484ea4c6ce39bd3f512174847af493d7fa75069a4686acae7f4d056e",
+    "3ab0fa4d2cf443fcefba510856142cb6a96bbb389feca24c195607f75f590c68"
+  ],
+  "native.Laws.CoreNatLaws.le_intro": [
+    "143a2b5c2e3c0d3ecd057fc0f5e156d292127d6f260dfa688eb887bde1cf17b5",
+    "c05e312362e8179a44b48e5dc5bcf2c93d9af9d86b46f66eb63e4d93f30fe741"
+  ],
+  "native.Laws.CoreNatLaws.le_of_dvd": [
+    "dba63727be30987ed4410102a9d29f2e61b1c22419ae72295647da39a27f26f4",
+    "ed1f7336377781d7328be5b955c467e4c08251f24cefe58791ac6327e90c2587"
+  ],
+  "native.Laws.CoreNatLaws.le_of_eq": [
+    "4e59cbf0865e2e6e9cf732f957fcbcc0cf04c321fe6874c81cb9cb9038e3c966",
+    "e9876a88e25a0b370a5aa95e7a1620cea9ff05932284421fe722265c90456b79"
+  ],
+  "native.Laws.CoreNatLaws.le_of_lt": [
+    "26c4492bebd5673543740c25efa5f4fc89029c7727b985c0cff79989837f72b1",
+    "8936c5a976460d9722c64a1f4c9d0829ec13598ded6dea4fc8a4e2e962f70ac4"
+  ],
+  "native.Laws.CoreNatLaws.le_of_mul-le-mul_left": [
+    "3bc7d04b8f0afc38d36492dc7b8174ebb22aa326c6d22d481dfab93bb6b93041",
+    "f31eb557909f54ee7d0146f33dcca4c9752e954af86cf572fc29a1759287e7d4"
+  ],
+  "native.Laws.CoreNatLaws.le_of_mul-le-mul_right": [
+    "1655371ad39b94a1c15615857c7242e63d1b3450c8b611397bd4ad5754838d21",
+    "2b0357629a462d304536f58be0b40110c885bebd3a963beed167741354d5f2c8"
+  ],
+  "native.Laws.CoreNatLaws.le_of_sub-eq-zero": [
+    "b50fee982089aeda7f3c22136c3aa55d317a3a66f22fdf7a5dec002bdfbab2de",
+    "b7026e8e6f3bec330f54b74313aa53737333499c606bc67649daa2052c4bfca3"
+  ],
+  "native.Laws.CoreNatLaws.le_of_suc-le": [
+    "6fe1a1b140cf7b69831cdfc57a72c356efe917a6022034659b20ccf7fa14be12",
+    "e2b3468e8c134b5dc7a424c1131108c706e41ace8762532525ade740cca451b6"
+  ],
+  "native.Laws.CoreNatLaws.le_of_suc-le-suc": [
+    "8f0c191ca85657e78ad01e65fa86ef177b17acd0fd0bc9be0514cb570fc3eb1e",
+    "8b38e989cb0183e9197f1ead45dde3bc8619bb3e226040134093f7998f1eebf4"
+  ],
+  "native.Laws.CoreNatLaws.le_refl": [
+    "ecbc3ee1848aeba8c7ebac24757dfd5e28132a08751ac92b11c7a6e39f5fd2c8",
+    "51d15cf757ee4a429386b0cc3744cba79692cca4dcd4c7e6b4b67e8699d0b7c1"
+  ],
+  "native.Laws.CoreNatLaws.le_step": [
+    "c4dee5d3327bf98377ba0e25d063415bdfc9e28acbd1f40770b617192d56d537",
+    "a19974890e07d0e5828c58f4bfd792752ab48d37a0a840ed69715b02596a45ee"
+  ],
+  "native.Laws.CoreNatLaws.le_total": [
+    "735f8f11383486935a3fd821babbef45a669424d34dac51fac265771da36a705",
+    "5926619fa7fce24048aeb630c0ee69f0881ed2a1e2aaa2df37253201ad1e551c"
+  ],
+  "native.Laws.CoreNatLaws.le_trans": [
+    "d09ddb86f99da906867c29537cc4838d9e94786f85da3bb19d565e307e29b582",
+    "e28d8534e73f045390769058cbeb64367f624e804e198d7128c61e637ca7f719"
+  ],
+  "native.Laws.CoreNatLaws.lt-div-mul-add": [
+    "b6ab4779dde75797a69b4473d7c4f81447d7be2e63b452353a05db890d3629e5",
+    "def30103ccddadb1ebb8db465aa96ca80ecacce7f8994476ebb2c205f664b570"
+  ],
+  "native.Laws.CoreNatLaws.lt-mul-div-succ": [
+    "1380e7f39c9dff7f3fa483247d8e9d74649af16824a940ac65e8844b3d42dc37",
+    "86f0d95ad10b828364010bf7887b54feaf6ce3de6b20d8cce078ae6c567afcf6"
+  ],
+  "native.Laws.CoreNatLaws.lt-suc_self": [
+    "1f1f5d036db3ec5d046d6491e0c532329de00b61b04147ac03f5a39af251aef1",
+    "3e9407d2a9ac336bde3b46938a97c69e8e31fc2baf2a7fba8afd5487cac8dd02"
+  ],
+  "native.Laws.CoreNatLaws.lt_irrefl": [
+    "cdca7bfad7e46f75e31422ece09ef549286b6771a6f182333567bcf3401ffef2",
+    "471b49d8cf292b75e99073ab998dfed6a1eff623b56285571c55e6e5df830a9d"
+  ],
+  "native.Laws.CoreNatLaws.lt_of_le_of_lt": [
+    "39f8c7f1d713bbe2cd44b84ad1c0a70e7c3209fee789548c368061fe0a34d23a",
+    "c5230313d11e45349b639270d414ae03e10857a5a8b0daa8e782e2948b473cbf"
+  ],
+  "native.Laws.CoreNatLaws.lt_of_lt_of_le": [
+    "06c9e6f6980d4953efb1526121f6bd87565eb682e9e7060d8bc52b7b7edc2394",
+    "38df36f42f5cafa7262569345abe5a3afedc6d4b470eeaeee68ac0c84098bc47"
+  ],
+  "native.Laws.CoreNatLaws.lt_of_mul-lt-mul_left": [
+    "78bb62785bc3ae4693a3d2aa348afc4219944046d10df171036d68c000a827eb",
+    "2f4f848dd27cdc18759c9f4e933b95874e1d808d30a2f199c7e7da00fc6fa7a1"
+  ],
+  "native.Laws.CoreNatLaws.lt_of_mul-lt-mul_right": [
+    "95ed9d082c90cbe6c2534a4dd62d764fead4fa4c9d6bbedf8b09b8e9322cd9a9",
+    "e4ec89cfeaef01841906a1b2ff2b012ed1e2e75b844c78fdc2bda3abf1f31e86"
+  ],
+  "native.Laws.CoreNatLaws.lt_of_not-le": [
+    "3322fd67c3ece13cd0a2e2591363b5468441eafedbec756c6fe1cee2f665275f",
+    "31d1252f05315fe1052dcab47bcaf995220f114faff76a38dcc6a669b86e448c"
+  ],
+  "native.Laws.CoreNatLaws.lt_trans": [
+    "1a6320bc375e9445fb2233a3f03a1abc031188539ecb6c62b452173df755d984",
+    "a2263f287e9c2f68ec0ea82bfc59466579999046378212a2787027dd7d8adb87"
+  ],
+  "native.Laws.CoreNatLaws.max-add-min": [
+    "721369a7ddb9952d7b726e93deb681b28fd9b129c36a36de563c2feaacf91247",
+    "2b9004348fa734b88386fdbeb899721ca1cee75941c4ceef7a93c2e9f3c2d38e"
+  ],
+  "native.Laws.CoreNatLaws.max-eq_left": [
+    "c5591240d28f8cbadb46476d6f3fcb0fcdd39857b48eaf7710848689ed74242d",
+    "09492ee524798e49e492802240ff7097a0d4b17ff6cff503d28bb8d9f9f96390"
+  ],
+  "native.Laws.CoreNatLaws.max-eq_right": [
+    "7068dd5edf0fff7d469eb421f847bb2c875728d6038017efe69b4df5ffdfda42",
+    "cbba8d6caa618676c172db6413d94edc20e7a294bfdebd4c1f4c6bfde58e1ff5"
+  ],
+  "native.Laws.CoreNatLaws.max-le": [
+    "9fe787eacc74ada652fe91db8e0da20f4292601e946bffb44fb3dcf2626e7efc",
+    "d516b5606e9730efd7e23b46755a0de56a807369a84c7be81841cf80128e5e73"
+  ],
+  "native.Laws.CoreNatLaws.max-min_distrib_left": [
+    "1221e90bfd8686379f91b2ea384e4f7f81dec87ba3a1f69e90e13f2f8b379f4b",
+    "7399293236d58374e92f0844cc806b7e21fcbe3403b86f74c3d49490aada61e1"
+  ],
+  "native.Laws.CoreNatLaws.max-zero": [
+    "44ac0c42f827bdb2b930fc3fcc37eeff8ddf85c2ec0b471b4c60e5013de74419",
+    "4c051cc6aef611f749e32497146d7cab9d76bef913c67b6d797259552871c50f"
+  ],
+  "native.Laws.CoreNatLaws.max_comm": [
+    "b52fe355258ce4ec56861fa2d406fb9c7c9498c3935e2fb441685ece8d59051a",
+    "097c5832fdadaca6cc6d9eb62bd4cc944d5e495fc5bfe1952f6cc5259a891bda"
+  ],
+  "native.Laws.CoreNatLaws.min-eq_left": [
+    "5d02927217e2bf49dfff733d00ffc44b1f3acee28ac57d5bf1accb333d843f50",
+    "0c9c77f3ad7dc3c83e4db14c75e4c4c90dc0ab26ef0dd222c6d4eda3cf899d70"
+  ],
+  "native.Laws.CoreNatLaws.min-eq_right": [
+    "29c1f00f1fed4af5bfda6051279e98150afff2bec0bde6c50906633410694bfc",
+    "3bb3e8f7bcc46de99e25be63a8fb2489b0fd6b124bb47cb1b8e11680f985ff10"
+  ],
+  "native.Laws.CoreNatLaws.min-le_left": [
+    "414e5c9a07770a3bfdcaffe21bf9acb2a4f45cf25c33b4f832f1f9e114067b8c",
+    "a296cf8d6cdab53bfed925c50806e6b7c6052e7695fb4917ee334557e0e53bc3"
+  ],
+  "native.Laws.CoreNatLaws.min-le_right": [
+    "f96fabdb6f4330ec5f4d6ce6b023bdbc73e0975074c1876e60a13a83940ffaef",
+    "dfaa788c67de48f63080c62d32ad00b7e413cbf1d6111a3eb5834ddb66e1a534"
+  ],
+  "native.Laws.CoreNatLaws.min-zero": [
+    "7d4cbafe99e083bdb39b0e08ba228829c5e1a93978ba0537a9ca93496797ed29",
+    "20b8c6dec9677f3c6276198f019164e08bbebc6d509505eb59f15df357ce4566"
+  ],
+  "native.Laws.CoreNatLaws.min_comm": [
+    "804adcea6a46ba742845fdcf2bbbf8330fbb16823566f3eb0b0b315851f60e00",
+    "6fa10b10f6672275eb77fa504d404d0b56e56ea23f2d0f7de371c015050ad9dd"
+  ],
+  "native.Laws.CoreNatLaws.mod-add-div": [
+    "a2b3f84987e5f5f3a5da995b76621e20de6a5089cb0ef2ccdf168a420892d9fa",
+    "f16c345c8e019b002afb4ceb830b831f65ed25963055371fdc1381d9bf298c2b"
+  ],
+  "native.Laws.CoreNatLaws.mod-add-div'": [
+    "2a0383c9de3849520c9b589d6e26cf2167083c0f749cb6124c82c1fdb6c76f75",
+    "e2c771bfeb5fb09f04a502a4e0c14e117c3376f71a8d42d7275dad6782fdb45d"
+  ],
+  "native.Laws.CoreNatLaws.mod-add-mod": [
+    "46e168f7ea48f84963c5225ce02ff9a8a5d1344a2add525023d92b4275862c81",
+    "3cb59976e371cf95da6df152022e6cfee4e37a5c8c3bb9a18dfb6defa23778d6"
+  ],
+  "native.Laws.CoreNatLaws.mod-eq-sub-div-mul": [
+    "1534eec25c13c11c95e13295615475f95cd881871576b947e4b8cc28862d0e75",
+    "e997445cc80c97fd5eca621cf06636200dcfbfce6a0caaedbfdc1fa42ff7f3d9"
+  ],
+  "native.Laws.CoreNatLaws.mod-eq-sub-mod": [
+    "d132b8e0fd72e7af0e0cd5d6d621e15f694df25df3c001d882544ef2128c682f",
+    "42cbbbd34a0cf576820dab6cb4eac1fcbe2453d3734ba5d12019338542a548d3"
+  ],
+  "native.Laws.CoreNatLaws.mod-eq-sub-mul-div": [
+    "d1b30596d3e61ac5c47b14ef1dd44d82e00f6126b064efffe243e8baa8fd7a46",
+    "c5f6ea47efba4af792cc926ecaaadc87c70df72b6bc2b1126513fda670e92b14"
+  ],
+  "native.Laws.CoreNatLaws.mod-eq-zero_of_dvd": [
+    "a9324e3850366a794826923599cd4aaa07959322cc28a4f0a9e9cc2027e191e2",
+    "ba89388b0aebbf0f56c5cc5ede570b2eacc448794a97bda918c86a3d244979d8"
+  ],
+  "native.Laws.CoreNatLaws.mod-eq_of_lt": [
+    "4bef4ff70130cca3a2ab055bdd5e0685255e8dd8ac7f4f9947e70714609cd3f5",
+    "510c6537a19b3f514568b96abb4e875c7cfb7e3cd1eb376e000e096a7ed34b38"
+  ],
+  "native.Laws.CoreNatLaws.mod-le": [
+    "df7214b168201b8adbf3758a8c74ff550e111af9a834a2ca47d122f756c78e21",
+    "a45c5b5a7060e8283095780ec4f30bc3c1d8f2ed66ce0f58ed8091b482d5e8ae"
+  ],
+  "native.Laws.CoreNatLaws.mod-lt": [
+    "076dc3152bc98d28fa91cbc8d9c17fce6a3aac500250319cccebfac3c82f88a0",
+    "aa12b0be17764f3b4584d4460e058b8ece5bd4da9a0cecb70dd0fcc3a92e07d6"
+  ],
+  "native.Laws.CoreNatLaws.mod-mod": [
+    "23e07fb59d6137b1b26b5e51e6097a2d55b5c4d6ca3485ae6168b3b6a8d2f744",
+    "339ba5c39f7b21effd541a6bd34b69e2e0d07e1a64af7ae1ec2bf585e5d578ce"
+  ],
+  "native.Laws.CoreNatLaws.mod-mod_of_dvd": [
+    "c04793865bcd21dd04dde2609da8bd5c3e77d78fb7f362e9cfa9f44d80de9bf4",
+    "0245b807832f55c76e9d9385a3b46194e2ce72d4a0751f7d0562eb642009ebe4"
+  ],
+  "native.Laws.CoreNatLaws.mod-mul-mod": [
+    "36321de6490e77ed7f162779bec8ce732128568ffcbda2e1e92c648877384d5a",
+    "5e3c505de56edb096482eaf59b57431a605d14b3645a845024bd35f67c00671f"
+  ],
+  "native.Laws.CoreNatLaws.mod-one": [
+    "5b0178dd59f7a07ebfddfeee19131a593937e5af305bbf13e65a59fd796d0693",
+    "be0f279b3478028327233de29277c86749222c0ffb284ce4d255d770c6c5c8ef"
+  ],
+  "native.Laws.CoreNatLaws.mod-suc": [
+    "ae4fdae4ee1b320408cbc2f478d5872fd9ef0789a5abf0f4c0234f2a70a95338",
+    "fee0878dc481157d992adf7c68e834a78e960bc2a03248c34c624d6806ae9b88"
+  ],
+  "native.Laws.CoreNatLaws.mod-zero": [
+    "7206f51140100467b1e2c57760604e887b59121f3f04760ed7a3dbe7082dc8eb",
+    "dea87f769d2f38d8c5abd125b20974d2bddca01743a69ea1f8e312fcfec5d1dd"
+  ],
+  "native.Laws.CoreNatLaws.mod_def": [
+    "d1b30596d3e61ac5c47b14ef1dd44d82e00f6126b064efffe243e8baa8fd7a46",
+    "39d69b904eaef318193eacb7a125ab490e7e0b69fa3065f8d6de0d4b974f31ad"
+  ],
+  "native.Laws.CoreNatLaws.mod_self": [
+    "684fc8c6bb689960ddad2a2dd88f892e7b59b43103b45d6e8e6b9765316ac38c",
+    "1aba8363dce175bba3eab811c4c1feddc994dc0a82abc2e30a567fdaf266bcfd"
+  ],
+  "native.Laws.CoreNatLaws.mul-add": [
+    "b4edb9d6bf2a43d89866ae4ed193e7b7105155953b12d6d8d8fe624a66476866",
+    "dcfd2153efa6b6419d9e820f064c95924c6fbaec813a06e92fc920a86bf31595"
+  ],
+  "native.Laws.CoreNatLaws.mul-add-div": [
+    "009b97215ae046f999bc26099d13ce7da313a009b3d1b723ef0fa100506e9622",
+    "26a0ad98d91d15be6dba66d2093ac5586692b0eb7c40119e172ec254eb6ff4f4"
+  ],
+  "native.Laws.CoreNatLaws.mul-add-div_right": [
+    "b88aa382644e899d9b8ea0fc9653b07a3f5454270fbb2de5625b127bc32fd8fd",
+    "c080b5a1b840fa45c7cb6cc6b2324898f38ef823f3df7dbec1d5c78aa4e6093e"
+  ],
+  "native.Laws.CoreNatLaws.mul-add-mod_self_left": [
+    "3f9dee0ada1ad9c64d58044355b1d22ade7c73cd892904ba2a4c74630dbca1f4",
+    "cf535e48d2c1a225979f41114c0bc069869e71234f6b4664a1624c9bae7b68d6"
+  ],
+  "native.Laws.CoreNatLaws.mul-add-mod_self_right": [
+    "bdf973bd543c140ee7977614820d41fdc38972943f6626df4253a74e8437d0d3",
+    "ce5a2c6a5b62c161afd193684bbc4396437677a023d37aee98ce565baf17c139"
+  ],
+  "native.Laws.CoreNatLaws.mul-div-le": [
+    "508edc11c2827c806d2d1982d262935fb43ddc7dcff9d1679c287ee00f87a5f6",
+    "4e34cfefb72bb2023e905227ad4c4be53b61309b0592f7d58339f5659e540ba6"
+  ],
+  "native.Laws.CoreNatLaws.mul-div-mul_left": [
+    "986f114e74866d967cd14fb71e29451d7376267bbfe2067fde29b12863aab654",
+    "0bd3454f836ec157d26ff2d2b688bbea64ab3daca5ea6d2a382fb70e32e8e1bf"
+  ],
+  "native.Laws.CoreNatLaws.mul-div-mul_right": [
+    "3795678d22f9d798be17106d2fb39addd6175c3152cb3843d4c2db1d67b9fde5",
+    "307a23059031e03a8f761b0b46ee2ab2786a805ec37a82626c19a3613953cf76"
+  ],
+  "native.Laws.CoreNatLaws.mul-div_assoc": [
+    "6b2001c10821bf017e4941dd813fb164a3fc2ea7713cbd1a80033e04c40a1a6a",
+    "57ecbc9369318701e5d4d0aa0892a73c307ec8cb03f8ef85ef64bbca461c59e0"
+  ],
+  "native.Laws.CoreNatLaws.mul-div_cancel": [
+    "bbe922b410468534c94d66bbbac87ca35d68ccc818c03b9712726645bbaf1d29",
+    "4434c1f9f985884e48373877c3fee1ad0447ef4306079f587a67acc88df75f90"
+  ],
+  "native.Laws.CoreNatLaws.mul-div_cancel'": [
+    "7939160db8edbfe87b4cd5c2b63b3a4a337741a3c9e38af129b20a4eb16b23b8",
+    "a20f6423fba9613c103073d9c5680579db012b26dad762f539336831c98bd24b"
+  ],
+  "native.Laws.CoreNatLaws.mul-div_cancel_left": [
+    "a656f6a815ed0559c2ed908a43d37fdec599117eb2d154f6ab552217df0f2804",
+    "3ce4ecaa19cda0c089acbe0b1649692929dfe017de2bfea31327b7e255572617"
+  ],
+  "native.Laws.CoreNatLaws.mul-div_left": [
+    "bbe922b410468534c94d66bbbac87ca35d68ccc818c03b9712726645bbaf1d29",
+    "cf05b4ee1a5a5b0aa067c4893db89844df939255374a25a8d81101270b0109df"
+  ],
+  "native.Laws.CoreNatLaws.mul-div_right": [
+    "a656f6a815ed0559c2ed908a43d37fdec599117eb2d154f6ab552217df0f2804",
+    "8fed0c4a728e6c869b844aa0a6cc0ad6c0ece26ff312042a177e868154913860"
+  ],
+  "native.Laws.CoreNatLaws.mul-dvd-mul": [
+    "0eac343034a79720600ac90ddf6550b409007aa8197051b449f7795a8e9fd8e2",
+    "fa2edf0cd1346a1cc4fc39386874a50514fd81197e37653c4ef2453a4ad3b34b"
+  ],
+  "native.Laws.CoreNatLaws.mul-dvd-mul_left": [
+    "322bddadba3d6ac980ec38a3dec57b474f405beaf01088e03da4c804d346482a",
+    "776254c2415bed7a029c32db87c076dd3abe84c9fc9bb8c7043aea4a29ed91fc"
+  ],
+  "native.Laws.CoreNatLaws.mul-dvd-mul_right": [
+    "276f245be73900599e76af7c2c08b381b24aae49def61846f6f156781f201f2b",
+    "9f6111637318dfc0149af839e6df18490d2bcc31703ef4eda79d3a7cb656d84d"
+  ],
+  "native.Laws.CoreNatLaws.mul-eq-zero": [
+    "59508aa021c0918ceb6e671d335793b1bf73366b449a48ce02155844b1f8a288",
+    "7665708731a5a64d73eeb58b0526aeab0b2891d6085f31dde2194972ef29dd0c"
+  ],
+  "native.Laws.CoreNatLaws.mul-le-mul": [
+    "74aa7cc0e52ee6a5623e6afab8c418bcd9a704d179b3abe94dd83ba2d3d1f105",
+    "b6966793401754533cb00605cd5be4aab3cab7600390be8b64a13c5dda32c5f0"
+  ],
+  "native.Laws.CoreNatLaws.mul-le-mul_left": [
+    "9e137be8e9c7cbcbccfcd50b055ca76142cb7d3c4c876d8c07e77c5fd313db32",
+    "43838c000659673de8d9a718ae6f35e21d3d7d474481a1216383cbce8a3adde3"
+  ],
+  "native.Laws.CoreNatLaws.mul-le-mul_right": [
+    "c3a9f957cd5715fab103c61f086267b7531127e0031fc8245342bcea988715c1",
+    "f4b8aba02dc7f1cf829a54cb39c9e565b51370b063ca9511559e513aee85a69e"
+  ],
+  "native.Laws.CoreNatLaws.mul-lt-mul_of_pos_left": [
+    "1a6dcc7426720e9bb3e790389eb376ad36d0936699d408c496c0112cdc2ce39a",
+    "d1f45be23defbf0e4e4a0a28139443366c9e4bda0ba442b45df62903399c8035"
+  ],
+  "native.Laws.CoreNatLaws.mul-lt-mul_of_pos_right": [
+    "35a08e3a272b0a525547d69e8614c4ada495afe875135a8dd2f14875534fd7ed",
+    "58163aa1fd95fa21bc0e436a700542f484ec373d3c68e1394b5b86a9326a7a66"
+  ],
+  "native.Laws.CoreNatLaws.mul-mod": [
+    "24b4d6fed2c4258fad7537a93f8b71445a93a63652bd42fd9c63b099d97584d1",
+    "5de5f1f3f58459628fc6e4f064907c9e776970cd1193b6fb16ff46ec8834360e"
+  ],
+  "native.Laws.CoreNatLaws.mul-mod-mod": [
+    "27985843ecb3ea0a5c7f227ff8a11ef5b6a5b3b95ad807235dd3cb2304b2b370",
+    "7a1f519db7cfaa92a17534e3922e552838979113d35af376702586c1c1fa5e30"
+  ],
+  "native.Laws.CoreNatLaws.mul-mod_left": [
+    "af004b9bf24b23f18416f674f97344bd5144b445f4a17873582bd9c91cfd2714",
+    "0d6bd7bb03d8b821943c8b138612917112fc750c94142cddb33d45cec289cf8a"
+  ],
+  "native.Laws.CoreNatLaws.mul-mod_right": [
+    "857756cb41a050fc3e59d5ff096aaa02f8617bf810b38d70cc8cd53802968e34",
+    "16aaeed50f5d584e44cd4f93fb037d0e4a1f4e0d1f0a753900a2546394fa30e7"
+  ],
+  "native.Laws.CoreNatLaws.mul-mul-mul_comm": [
+    "a513749f852fcccb8c74edc7dc2b3887a6c112f6be2e85e684d6bd16b7af5a83",
+    "642e3c956cbf778e19dac0484679c8872cdba5517e460f20903ad1f3a1bbcbf9"
+  ],
+  "native.Laws.CoreNatLaws.mul-one": [
+    "8369d480a5f1bec64233275aa161370c937c5a2ca941e3984affef2ffe0c1223",
+    "1ef6161130b164fa612f07c470478d4cee98333001bb2de03157d75dd09a5050"
+  ],
+  "native.Laws.CoreNatLaws.mul-pos": [
+    "e73b88de1d1fdcb5646d4a820cca385a25439ce5e79be192db73f068341c4d28",
+    "e904407734851fb03d5ac9e97fdf827744aab05175215546e08774d78df2f2bd"
+  ],
+  "native.Laws.CoreNatLaws.mul-sub": [
+    "99217000368beb9869d170d67962332fbd085dd35c214130396969c68ef2ba75",
+    "b2d797a90b2799c9375bbd4f205424dadc65dd10dc7025668f7cb0e011836332"
+  ],
+  "native.Laws.CoreNatLaws.mul-suc": [
+    "92004b7709bb93ef486ef44016a7767f3306f73c6599ddf04c2bcdc5728249d8",
+    "a9042c81c2063c11e58a609f87ce1eff1fda7f05669479cc5c0dbec8a91dbc1f"
+  ],
+  "native.Laws.CoreNatLaws.mul-zero": [
+    "22b9c16ad883b860d68586f2b4f2ed1b318748664d9c02e695e3da4623337f1c",
+    "06962158474fe4ca4d17cf46c3e6c9ad64e5cd46ecb3edfa06fd02fce755f79d"
+  ],
+  "native.Laws.CoreNatLaws.mul_assoc": [
+    "1cd13cfb3adff7a15c9cead8e9ddd7ae8939cd8761478a1ea6ebae0d36c729bc",
+    "cc3d71a9c0b6720e34c24995d3112746e2de6473d31bf82db9a21a0ad50b6217"
+  ],
+  "native.Laws.CoreNatLaws.mul_comm": [
+    "d5dc8efbf7428bae735805d2422b5e266d6b7e01c6a4ccc2ca7de09987e46db0",
+    "6221c5408d8ca25e49116cd92d03d24fe7809b7f8d5bde93eba92ab39346c51d"
+  ],
+  "native.Laws.CoreNatLaws.mul_left_comm": [
+    "417f28025cd2d79cfff42f1db1d88ef059a2e2212347acf9eecab1aa824e17cd",
+    "84dc01460eeabb3b481a055556761fd0b9acfa0777a1549283c0dab2d76dde59"
+  ],
+  "native.Laws.CoreNatLaws.mul_right_comm": [
+    "e1f6218c27773d45fe3a69449a367cae8a5413b8cb21f1f07f2c42b128fcc3ea",
+    "ba603b2a40ae2895278b30a9dc84b57864be88e4a62224958ccebc072d05cf38"
+  ],
+  "native.Laws.CoreNatLaws.ne_of_gt": [
+    "af2f4f913fa3f86b11ae1048ced31fb0b5e096a88f9774fc57c24bb949445a8d",
+    "85d864ccc1d13a56b477cefe206a6df4286a8fdd6da03acbf8cc3371c9674f07"
+  ],
+  "native.Laws.CoreNatLaws.ne_of_lt": [
+    "a9d0b1642bc45d32da11be4e736f79142ffec2b7fe7acef485849642b7059b8f",
+    "337db02167ed062317c59ff1625317a23c7dfabf0d731439387cea09bad73c82"
+  ],
+  "native.Laws.CoreNatLaws.not-le_of_lt": [
+    "9cc051dfa933f931de6ace075e5f6b90afd5669c042389feae2c5e70931490b6",
+    "7d445fd28e32d4a74acfb42e6c84f4a468eda1487ffd4ab513778933d9fdb1fb"
+  ],
+  "native.Laws.CoreNatLaws.not-suc-le-zero": [
+    "2384f0bb5eb372e97bea497bcb6a434fa524d15243107b52058f223a784897b1",
+    "25e54e398ebd35c0353ac8d1f113a5936a694f3597c4048eed29b68b570392db"
+  ],
+  "native.Laws.CoreNatLaws.not-suc-le_self": [
+    "625577a082466532cf84323ae0bde74e31a22401b14b2b97aa8fc37ccd39f0bb",
+    "4b4e158f592c1bdf98b2c77c216c2f5e4417f71443ccb0a72dcacbe12821ea50"
+  ],
+  "native.Laws.CoreNatLaws.one-dvd": [
+    "f51cb7db23cf217b57820bd3bc92a8017147d3ab224008251664cfc9a5bae7d0",
+    "9b27a696a8bd1ebdfd5866b9d3bb3355823a0dd8a738470eab0f063b916ed631"
+  ],
+  "native.Laws.CoreNatLaws.one-le-mul": [
+    "ba138faab9423d357feb7f263691859d07a6115770cfdceea28fd2d4fcaa50bd",
+    "94509122f100a1119c8545b2c60a5a52cfe256674183d37065e62c53258ac847"
+  ],
+  "native.Laws.CoreNatLaws.one-le-pow": [
+    "55df86d3533308635c0265715a3438d7e05069df598db0164bf9ea397580a1af",
+    "3c0a98f2cd84779557aa25bb7fc265287efdb154a9672d9783b8e109ffcd051c"
+  ],
+  "native.Laws.CoreNatLaws.one-le_iff_ne-zero": [
+    "704ce63eb40640ad06e49c455a7c2dba6b19f7a81c3e2e971b2923c8a925537d",
+    "01490ea88e400f9db753abfac818c6f095ce03ca320ccf5a0b1aef94e12a0cc5"
+  ],
+  "native.Laws.CoreNatLaws.one-mul": [
+    "99c8cf7417e5dfea6064105daeaab65a5880b23242411683389cba63ae848334",
+    "f8995aa62ac8b0ce940f4a8d1eb3fcbe7417489ac9ede3e23029f64e095624ba"
+  ],
+  "native.Laws.CoreNatLaws.pos_of_div-pos": [
+    "c05a2af7ba78793acd0601544355ca0e8416b21c6ae34b30a9bc66451b89d922",
+    "4c68af30ab12d9f1afdec8f26a572a55e69a6fef38678fa21846b406a32070f0"
+  ],
+  "native.Laws.CoreNatLaws.pos_of_dvd_of_pos": [
+    "de67f3794911ef6b3e1bf78eaa0b0aa1133c84952bc465d9c56dbc33810d5784",
+    "74f16fb0a8863236b16b04550052737dbc0428e57aac9e01a41abe436f4b1648"
+  ],
+  "native.Laws.CoreNatLaws.pos_of_ne-zero": [
+    "1ad84d31fafe43164caf6f1c33499e14d99dc4c9212d4b27df9d22b7c0e2dbc3",
+    "2b22be8a5685963fe265f6cb4a7974d2c7c49f7e09fc6aed97a8607f044d0bb1"
+  ],
+  "native.Laws.CoreNatLaws.pow-add": [
+    "7b4cf787ff487a95a37034b2e653f22899e6d7560afb9a5890ec1521a112fe92",
+    "c0a053c3d6bb32271b236120012032216652a1572b50c14c0703162e5a87bc11"
+  ],
+  "native.Laws.CoreNatLaws.pow-le-pow_left": [
+    "a012935e0ca85ce1af23806b1b095671baae0e5e3c60f6c8c6e5ea3406dd1ad2",
+    "c02fcb54f4f44941b8b3f199dc39ac6b40d2385adb9a2e687227cd67eba296fd"
+  ],
+  "native.Laws.CoreNatLaws.pow-le-pow_right": [
+    "5ef1968bb51260a48cc11a54219639b9ffb7b31baa4251f7fcb8b1bd838c45bf",
+    "311d33f492c06eeb41b883b553f38a42e9c51d7d98c83a901fe5b58f8b0a0b20"
+  ],
+  "native.Laws.CoreNatLaws.pow-lt-pow_left": [
+    "ec92f258cb432c925be71528fb695e3cb11c22fa9f50da72a6b21cf207bf514c",
+    "a6e18aca70238fa7a4f62dbdb7fb9097445a931b44850a65a988d7d07fe33162"
+  ],
+  "native.Laws.CoreNatLaws.pow-suc": [
+    "21ff439b0ab49b0ff76a28984cd461a3f77bf8db6c73c86ae98b7bba5a618fbd",
+    "8d1e2a60ee4dbe30cab2522fbe84b7bc7eb62ca16ab4f110010c380be07d796a"
+  ],
+  "native.Laws.CoreNatLaws.pow-succ'": [
+    "a8d60e672fe26a61832d694ea3f79811e6ed68c061861914bfd77dc8e9991988",
+    "e0caa150646819deefa30a123b34ad88c021b25b6dbdf9005bf86a9711c929e9"
+  ],
+  "native.Laws.CoreNatLaws.pow-zero": [
+    "0c66d20ead2029fa81e0c094c09a6e65bc714364ef7d11a97d060c3b7d2f79f2",
+    "d2e490a3a7293b7fc74cdd7e6cb68db1612b59852921c6d8cacf7031412e9c96"
+  ],
+  "native.Laws.CoreNatLaws.pred-le": [
+    "8e77e1128a868848ac08ff5d48651f13b14284c704efcd92dc0307f5811b4947",
+    "995af4eb4a2f85323abadc7a0459acfcf9fa241d267b281277d18056f4d61ac6"
+  ],
+  "native.Laws.CoreNatLaws.pred-le-pred": [
+    "c7b5038b0a87b1aff2615de4e9aa2c993ab4638772ed39fc320832a0ff543031",
+    "f9547545cc6a02ddbf3489e81f4478c63232fdc93f38a0a04592f92bd5fc058b"
+  ],
+  "native.Laws.CoreNatLaws.sub-add-eq": [
+    "584181b72d15fcb5aa5fb68e4c206a6d974783f81955f755de4ce13223092eb8",
+    "8924d16487cef4ed3bcfa751a598042edab0535233b0c2408acc04137b486b1b"
+  ],
+  "native.Laws.CoreNatLaws.sub-add-eq-max": [
+    "1b6ebcabb057a4bb329cbc6c687b613ddf13eda66a84f9e748e731c5e9ece2a4",
+    "609ebcd6d1956202100c30166ed72263217436c13bfe0e597b0e29518993c917"
+  ],
+  "native.Laws.CoreNatLaws.sub-add-min_cancel": [
+    "d8b5ed2cee96ef98234fcdcfd19b35dd3bdc15eac0252f482cf2a1c658add3a1",
+    "aae0698f65ac2ae07dc283a439b2b6909bbbe2e542280935126b2f59f3c854cf"
+  ],
+  "native.Laws.CoreNatLaws.sub-add_cancel": [
+    "16328d45e972302ba290bb65e80ae71c4f42f9f798ffd2145f361e79b070d861",
+    "952459a0485e88b862f66c5719592fd0e0c389be50b25aaa1ebf7c35fddf37d0"
+  ],
+  "native.Laws.CoreNatLaws.sub-eq-zero_iff_le": [
+    "59166843064766f867339934909ad9414e563cd1d6df1aacf2aa1d2b40c581b2",
+    "1966fefd05cd49487bbb751b641d59722945b0ac36f74fccdd14747928f7b183"
+  ],
+  "native.Laws.CoreNatLaws.sub-eq-zero_of_le": [
+    "c8ff7e66ffa57584bfc4f1d3972eee9269e5d8af3f26829bdc68558a32528487",
+    "2d833a7447f756d807da4db8dddf129df04c6742c883ca5fd42e7a2fc8da3e2b"
+  ],
+  "native.Laws.CoreNatLaws.sub-le": [
+    "db0fb118db57aa37e98c039e41e8351f58f465246d80a1ede09476d092f6a0c0",
+    "9a464853048fd2e527cb5ebf1d9c78598f6784d499d5cb0b11234ddd2b1c6ac5"
+  ],
+  "native.Laws.CoreNatLaws.sub-le-sub_left": [
+    "7f093620af2be36f81ec3ac776a4378f409d8df7898f488d2c05b94d5f6b9799",
+    "c992894a4dcecce9d7c0bedd1e65886a6318a3e93c854663150ba689db96ddc0"
+  ],
+  "native.Laws.CoreNatLaws.sub-lt_left_of_lt-add": [
+    "03e53892df088742606b728bd8e22a9927b8a9b1eb974151d3cc0ab665b15256",
+    "1995d348b22ea5514ba44c56597fc6ba65283721a951938e92dc16be7e76f28d"
+  ],
+  "native.Laws.CoreNatLaws.sub-one-sub-lt_of_lt": [
+    "cf0a56ce948febcb0b2d40bbe5e9a493756ebc7333ee9a521a23c575c5c587e4",
+    "4c6728fdaccd79cd393b9d976bb58fd1865d9b78f6633b31db69739a6ab5515d"
+  ],
+  "native.Laws.CoreNatLaws.sub-pos_iff_lt": [
+    "49063d4a3d3cbbb81cf3d24925ba6e0a1934ed93df5d85537a88ddd62e6386c0",
+    "bbbbbfd5d4e61f06415e90fd1640640427316429d5ab832a9966fab1bc0f49d5"
+  ],
+  "native.Laws.CoreNatLaws.sub-suc": [
+    "ccb9e7d13dd92fef7a9555bc4b6f26e6758a3626375f8dc2b6d362b75f28ce22",
+    "8b6fbd52f798420e7e19347e142d4e291e9966f8bd28cd1e6f90f17726ae9ebf"
+  ],
+  "native.Laws.CoreNatLaws.sub-zero": [
+    "a4a5f0e52de4d3001ae5e0c3b6ba69fc6795b4195c59f7a00112bebe5f30ea74",
+    "d75be1b8f6a8a3822f8f4295d5a3139a52792dbe296105093915ba4f212a308d"
+  ],
+  "native.Laws.CoreNatLaws.sub_right_comm": [
+    "017562b45082501b6ad963448c387112e8d31f40ccaacb23a2f427f6390f6ca6",
+    "a66a9ce164b2c89c3ea2b9d55f945602d8f2ec66738a9bf1545ab9ba79b44450"
+  ],
+  "native.Laws.CoreNatLaws.sub_self": [
+    "b7099738e8ceaa52d059c3d9b6961990bc55600c344124a5c70380f5f91b6fcd",
+    "4037610ccf0877ce1857987e0e959fc585395e6d57bc47ccbd352928d4b6f671"
+  ],
+  "native.Laws.CoreNatLaws.suc-add": [
+    "edb690f87a6088797dcb482d11117568063ce20fc18e28cf63010a6d3f99c7a5",
+    "d6a8c9b9386433073021fb037f7727126a89d8572dce94c10e52665e1ebb6a76"
+  ],
+  "native.Laws.CoreNatLaws.suc-le-suc_iff": [
+    "e59493e9249ac5d54fa4b6fd682e220a41e6a2cd692ffd7537b10fc176f08749",
+    "7ee31a15a9aa54b0eab4d143692f6eaac5f5ed0c14321694e4534813e86790dd"
+  ],
+  "native.Laws.CoreNatLaws.suc-lt_of_lt-pred": [
+    "7614c152cc326c869b74c1445994f8b8747168511265dc8922f9ce768124750a",
+    "d184df4bd37a07fc6bc96a2448af7d467500faee42f6f0792897ced24902c328"
+  ],
+  "native.Laws.CoreNatLaws.suc-max-suc": [
+    "94f6bdc6baccf55377cedeb81f1726996a9ffaabb309dd61fcb20b68ff75a0f2",
+    "f11430f532e82484f8b625453b8b5898087cf39d7530ac961d0615283cec7905"
+  ],
+  "native.Laws.CoreNatLaws.suc-min-suc": [
+    "8ea6517b94cbec87e79ba2fe041c9da933ac2a35668893c4f3985d26dfa35df5",
+    "e0c097e91a78e0f53152a97d6251911aa65706e379a617d523c3baf49e0f6d3b"
+  ],
+  "native.Laws.CoreNatLaws.suc-mod": [
+    "86fe4ad86cfaaa43fdd6ac335b16a11b9e1279f45e75f847305a2d7f59b640e6",
+    "aa215c45f8a1e174087f35222cc87e1556310548d577280cbce8de95a2cfd8ae"
+  ],
+  "native.Laws.CoreNatLaws.suc-mul": [
+    "11de2c02ff977739a32b63f71066cfb190824985db307e2e9213a2761084d22c",
+    "96a6c548b004eb84de27fca316f41fa4413ad2e9052ece3062bd90f485f44026"
+  ],
+  "native.Laws.CoreNatLaws.suc-ne-zero": [
+    "9e03cfe8ce53fb8314e1607378ae97b424ace6b7e982f4cf851d0002a591c1c4",
+    "5d01761cf1d95b936a60ca4b37d1b9a2e346dc9dd2865e8392d3aa2040fa69c5"
+  ],
+  "native.Laws.CoreNatLaws.suc-pred-eq_of_ne-zero": [
+    "67fa1383de2ba6db5eee3198a8ae3ec64cfe8d877a0e6686d9c63bc5c07b8f02",
+    "609b191ed88980425606145dc92f1eb361bce5884faff1783eb8755079b35997"
+  ],
+  "native.Laws.CoreNatLaws.suc-pred-eq_of_pos": [
+    "263dd43eb30aab7f7fd9a39543d4832ab623b88ce3d05606c69eb9bc5a62ca35",
+    "a16610412e83a883f3c053237aa2cf137293593ef8af26f5e8af0a0ff03851a9"
+  ],
+  "native.Laws.CoreNatLaws.suc-sub-suc": [
+    "40c5836a59d62bbb595fa828e05df35fa86144a142d9e45991554b19e165101d",
+    "32de5591e51d807daec070a669e1998d63f2bddd90731e70ef7c06fd6a6ca4af"
+  ],
+  "native.Laws.CoreNatLaws.suc_inj": [
+    "96d6e76c1670998c8b4ebaa4c9c883228e72f3cb17a3b5a0dcafa18aaf35bfff",
+    "fc75a9991248b8fed880955f2d596092d9891c28fb667111236a2b4d42723f07"
+  ],
+  "native.Laws.CoreNatLaws.three-mul": [
+    "96290b51f0fcae23a82db8f15718bdf2e3f666f6af4e13174e577563f616e94e",
+    "1111b792587184d92142cc464516a1ccaa33e0635030c06b094a01f647245d0e"
+  ],
+  "native.Laws.CoreNatLaws.two-mul": [
+    "9e0631294c5ece6e9acd63476fd5b62830b813dc23f61dc9b2419006d1f14064",
+    "1e50e59be8aa40c5b01f9a5d0d4c04c2cdd60952dc201191b6053704092c0860"
+  ],
+  "native.Laws.CoreNatLaws.two-pow-succ": [
+    "e1e74d2fa53dc0a91c11e1aa715528d5b13f17ce0a0a47192a22689f100dd0e8",
+    "b32f06f058b9d3004099b5c40f489b81a5673cb0cde071b1eb0397bc7e1fad74"
+  ],
+  "native.Laws.CoreNatLaws.zero-add": [
+    "ead59fb8f102add30dbd28abacc08a7f735b59b3415b7f64396006196eb1eda9",
+    "399154e8bd11f8d05e48d3bf88493d44075096820006aea198859aa9cba0c375"
+  ],
+  "native.Laws.CoreNatLaws.zero-div": [
+    "01065fb1fe88300c19dfbaa79d887ed06f00d6303f7abee8a1c6a94c1b885544",
+    "bc912110bfd2332ad8a8ada0fe4efb019188ac414b4b6469b6c493906462e97a"
+  ],
+  "native.Laws.CoreNatLaws.zero-dvd": [
+    "0c15d77a9316053742252e7283e8393ceba185d9325808609c1d3fffafa13034",
+    "2ebdfb81ed98334deb78f1a85ca222d9060423f27dc1dedbefbc9d1fd528d508"
+  ],
+  "native.Laws.CoreNatLaws.zero-lt-suc": [
+    "582205d31433f4ab8cb5246d09f8e959563f48557bd2b98ef0b55fec245fbdc4",
+    "75196ea0dcf7193ed9f673a60362304a470d8c85a5a82376f2f7072033199f6f"
+  ],
+  "native.Laws.CoreNatLaws.zero-max": [
+    "8b544fe31fa7342509007d08c493920fd0fe2a164ea1a7ddff6affde73198733",
+    "368fdab924bf67603b3a57894a0820f1e9c685f543feca9191a163792335775d"
+  ],
+  "native.Laws.CoreNatLaws.zero-min": [
+    "c013ee5e41c9d79b2f90c4325a98d4d26f95d29769df866dc812f8096a5e92e7",
+    "ba3e080c34cf9d2c80fd3edbaf2ff60e8875704a72afdaf4a88660f9739913e1"
+  ],
+  "native.Laws.CoreNatLaws.zero-mod": [
+    "a4fe66ece149b10f9814f12f73c2d0ecba380e6eb73cf36760d8d600c015f2e5",
+    "d775e69983f24e624401cd1acf4935db9bf970cfdf01225297b486fc19a359d6"
+  ],
+  "native.Laws.CoreNatLaws.zero-mul": [
+    "4ee52d17175beeae117c1df9c773b06625c894f6db13b51f3aeb21dfc03698c8",
+    "9d5cf856707dd97abffa220cb421da1a82e7c13da9b8d19ee269490dacca96ed"
+  ],
+  "native.Laws.CoreNatLaws.zero-sub": [
+    "5245ccb72cb1cae5141bcfd518f2a679882e43b4a5d00c61425655f294cf001a",
+    "5217c2f4198b871f7b5dafdb942cd58654fbe0cdad3a871abecb15e0afbc744d"
+  ],
+  "native.Laws.CoreNatLaws.ℕ_set": [
+    "f0c545fc38cde3f16674cfde6bb7ab6a7e9c7e72e6198e20a1cd5255b02623f5",
+    "497707ef493cc7d67596f39864ff6a7a126f226e3177077a52a04f1d53f49499"
+  ],
+  "native.Laws.CoreNatLaws.∣_prop": [
+    "faa237d11b5c844782345d262b41506d812caa6088982f87c279f899a2d07d37",
+    "679b329c643970ee48861619ef68216e67d923f77e24a41cb468f5dc6ec0b373"
+  ],
+  "native.Laws.one": [
+    "67be43f78378cfa5015fc83d0220498ca6b9266e3c312f3255dc16a45ff2ecb0",
+    "f6c75d6300128fad198df4178fe986f870be29e9b654d7513a72cfde1ed8b8eb"
+  ],
+  "native.Laws.str": [
+    "6f35930fff4debe1039f756a00cb4878d27d3e54daec54261671e87e02ab2e38",
+    "f27dbd847e96b8e5398f8cdc22ca045db1385ded119f9a9069970d6161984c4c"
+  ],
+  "native.Laws.three": [
+    "00aa7012e473a1fe2840db42e9d83ed01e36689570da7d5a278c317f4dfa988c",
+    "f6c75d6300128fad198df4178fe986f870be29e9b654d7513a72cfde1ed8b8eb"
+  ],
+  "native.Laws.two": [
+    "1dd9c45c1b7ddd3c28f439c955fc399e55cf48cb79d58965a64f677b38a18ce0",
+    "f6c75d6300128fad198df4178fe986f870be29e9b654d7513a72cfde1ed8b8eb"
+  ],
+  "native.Laws.ℕ": [
+    "6652e05901e947298477c35209c3ab39eebb035bb24303f7186d25f172ba2acd",
+    "e12d2498954f68556326a124e8720e37a6c79b5c28c36ef8db75cb08fb26078b"
+  ],
+  "native.Laws.◌<◌": [
+    "cee4d8a152614583c9650f12591b6f6bbcaa22a8e12d5a8fa962b1cc3c17caf0",
+    "9abda882b47438eb234de3d6445585edae7f2cc66ba76fe2a5cf5bc76b97aac0"
+  ],
+  "native.Laws.◌∣◌": [
+    "cee4d8a152614583c9650f12591b6f6bbcaa22a8e12d5a8fa962b1cc3c17caf0",
+    "8a393af9bdf86719c88e7caebb9365bae9f118312dedb91111926716ec6b5914"
+  ],
+  "native.Nat.Mathlibℕ": [
+    "3da2f293f61114f8df7db3195d9eb5eb87f92a975ef55c1e06ced858390031a0",
+    "db9a72a85ccf551717973ed74b9d628631ed3b29c43ac3fa5c29ed23754df535"
+  ],
+  "native.Nat.Mathlibℕ≡Nativeℕ": [
+    "63c7438cb7cd150595dcfce100e2a75d5f8676ea299c22dc7feb40124e2d943c",
+    "f6c75d6300128fad198df4178fe986f870be29e9b654d7513a72cfde1ed8b8eb"
+  ],
+  "native.Nat.Nativeℕ": [
+    "3da2f293f61114f8df7db3195d9eb5eb87f92a975ef55c1e06ced858390031a0",
+    "e82b7ef22a4c217af1c15367b54676fc5257a5117bd61d86b915225ebee65352"
+  ],
+  "native.Str.IsNatHom": [
+    "ff283363585abb3c3d7d3704a92b1c42e4c5110ffc16ec07abfa426d5b5bdeee"
+  ],
+  "native.Str.IsNatHom.add_hom": [
+    "7ed3b712158c7fad044a5115879db2b4b9691138079b01c54384093233c9f4f4",
+    "72f47b243c2e25eaf6cd1c4a2cb85453d0f7e9b7b63a4b22c70899d4c9e61349"
+  ],
+  "native.Str.IsNatHom.div_hom": [
+    "866eef247b72c4c5ca4e967d44d4b43f30d72321c9f36df15135746b99cbc0d1",
+    "37ef07fece154cee98dede9e256a4611c72665a52e492a8e6de4d0451476ee28"
+  ],
+  "native.Str.IsNatHom.le_hom": [
+    "0c3ceebf21fa4b1f56ef66aaed9f83518e75d65047a0b378191278d15805c30b",
+    "b1ae2f5d78d94b7f5e7a4ed41eeecd21815f543edb19e0eff111c61f0d294782"
+  ],
+  "native.Str.IsNatHom.max_hom": [
+    "5d11e5a62c3ce9dab72a0e6f5db6d26fbb5f7b2f737e5db1cc016d9c071987df",
+    "24f42e2a5a65409953631c8befd38912e177d28070e1040fecb8350ea46682e0"
+  ],
+  "native.Str.IsNatHom.min_hom": [
+    "c22d70e04a7e5db1464ae400119bee89600a755ed7ab8e69ebe381f67abd409b",
+    "50def3e857a2f6c96849d5719d9a8dca0a2c437d336c15a612377f6e06586eca"
+  ],
+  "native.Str.IsNatHom.mod_hom": [
+    "d9e3cf60b046e7fc7c4f2ebc1a8f0eb684305c5c6f7e2540010b44b3d4e02aea",
+    "e69610170c8f6d38ff1d4b717981e16e903fa95499d3f4160668322ad7aa9f75"
+  ],
+  "native.Str.IsNatHom.mul_hom": [
+    "6315d0ec9a7cb83b827c2ea0a82217c447d7f0fa06c1a7d3cd575cbedb3b92cc",
+    "b794af5b0938f6c3d4f06a027debdc77f36d0f73ab57b884a2bd6ff523cbb531"
+  ],
+  "native.Str.IsNatHom.pow_hom": [
+    "69c9e52d2f70ff968815a6d8c4093509e4f0824b54b7f1f067f456777548bc60",
+    "99d7d33bea154aac1e901cc894b3414e242cb5cacd521e2ea1c18aff77014712"
+  ],
+  "native.Str.IsNatHom.pred_hom": [
+    "1b0a7ee75d16f502fa5219871cdaebf31929052003fc68f94dfc1348812732d4",
+    "217c74ed82df1461159c2630b37de33957001621a7b285ab5181f2f28f9eeaa1"
+  ],
+  "native.Str.IsNatHom.sub_hom": [
+    "12b506b1d8c6cb75fd3957f401afb3bd2b11a5ad433211703f790f160e87643d",
+    "8e7045a95dfd89fe5d6d27148878bddd3bf2951a9f70591300cf3a25250bb301"
+  ],
+  "native.Str.IsNatHom.suc_hom": [
+    "5cd2040ede6612b5276487fa35f0f93bf5e1dfdbb317c5e41ccb5dcee4404f5a",
+    "d2d67b21dd8b1d78a18d03b28b5d8889201840870e6244811e0312611e52f1f9"
+  ],
+  "native.Str.IsNatHom.zero_hom": [
+    "91ebd7f1fcc17b0f0a9a715fe7524e3f36d3b4114e9fa27f9c8277f1750c7857",
+    "4c58ab674156a5793ff0f362a485999c326561005513fe7a00b8f9a80d1cec9b"
+  ],
+  "native.Str.NatType": [
+    "3c396fde8c4dbea649a0cb1492d38407142db8501444a8b83127e98d9bf030de",
+    "afb8ce9914b7a55a64537f1248bc7d882f1de5957591d3f1d900ce2f623d7ed5"
+  ],
+  "native.Str.nat_over": [
+    "38245cb0db01ff1c083b87b4d0bc27d11a5b73a432d30b11326e774cde335909",
+    "f6c75d6300128fad198df4178fe986f870be29e9b654d7513a72cfde1ed8b8eb"
+  ]
+}

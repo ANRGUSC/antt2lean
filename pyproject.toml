@@ -10,6 +10,10 @@ requires-python = ">=3.11"
 
 [project.scripts]
 antt2lean = "antt2lean.cli:main"
+antt2lean-demo = "antt2lean.demo:main"
 
 [tool.setuptools]
-packages = ["antt2lean"]
+packages = ["antt2lean", "antt2lean.demo"]
+
+[tool.setuptools.package-data]
+"antt2lean.demo" = ["Frames.bin", "Frames.core.antt", "FrameProof.lean"]
