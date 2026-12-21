@@ -57,3 +57,13 @@ class OriginalNames(unittest.TestCase):
         self.assertEqual(Renderer().term(Term(2, name)), "Nat.le_refl")
         with self.assertRaisesRegex(Unsupported, "unavailable"):
             Renderer(original_names=[name]).term(Term(2, name))
+
+    def test_order_field_keeps_original_relation(self):
+        name = "std.Nat.◌≤◌"
+        field = Term(10, ("◌≤◌",), (Term(2, name),))
+        strict = Renderer(known=[name], original_names=[name])
+        self.assertIn(ident(name), strict.term(field))
+        self.assertFalse(strict.interpretations)
+        normal = Renderer()
+        self.assertIn("PLift", normal.term(field))
+        self.assertIn("core:lifted-nat-order-field", normal.interpretations)

@@ -61,6 +61,11 @@ jobs:
             rattle-lists.bin
       - name: Verify original core and elaborated module replay
         run: ANTT_ROOT="$PWD/upstream/antt" python3 -m unittest discover -s tests -p test_replay.py -v
+      - name: Check the complete original subtraction proof and replay its evidence
+        run: |
+          python3 -m antt2lean native.bin --name std.Nat.sub-le --original-closure --out build/sub
+          python3 -m antt2lean native.bin --name std.Nat.sub-le --original-closure --verify build/sub
+          python3 -m bench.original_sub build/sub/report.json
       - name: Measure all exported namespaces
         run: python3 -m bench.census native.bin build/census
       - name: Measure frozen NatType consumers with checked dependencies
@@ -80,6 +85,7 @@ jobs:
           name: census
           path: |
             build/census
+            build/sub
             build/upstream-fixtures
       - name: Replay typed native text through a clean wheel install
         run: |
@@ -95,7 +101,7 @@ jobs:
       - name: Replay original Rattle compiler cases without reproof
         run: |
           python3 -m antt2lean rattle-lists.bin --prefix RattleLists.Cases. \
-            --with-dependencies --no-reprove --partial --out build/rattle-cases
+            --with-dependencies --no-reprove --out build/rattle-cases
           lean build/rattle-cases/Translated.lean
           python3 -m bench.rattle_gate build/rattle-cases/report.json
       - uses: actions/upload-artifact@v4

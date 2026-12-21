@@ -1,6 +1,7 @@
 """A set-level interpretation of resolved AnTT declarations in Lean."""
 import re
 
+from . import linear
 from .data import declaration, split
 from .export import Term
 from .check import Candidate, screen
@@ -204,8 +205,9 @@ register("text.TextLemmas", {
 register("native.Nat", {"le_refl": "Nat.le_refl", "sub-le": "Nat.sub_le"})
 register("Prim.Native.Nat.Arith", {"le_cases": "natLeCases"})
 register("native.Rat.Dec", {"T": "({0} = true)"})
-register("Prim", {"IsProp": "(@Subsingleton {0})",
-                  "IsSet": "(∀ (x y : {0}), Subsingleton (x = y))",
+# Prim's h-level witnesses are functions that can be applied directly.
+register("Prim", {"IsProp": "(∀ (x y : {0}), x = y)",
+                  "IsSet": "(∀ (x y : {0}) (p q : x = y), p = q)",
                   "∥◌∥₁": "AnttTrunc"})
 register("Prim.Native.Nat", {"Ordering": "Ordering", "compare": "(compare {0} {1})"})
 register(
@@ -325,6 +327,18 @@ def closed_face(t):
     return None
 
 
+# std.Logic defines ↔ as a pair of maps, and ∨₁ as the truncation of a sum.
+# The Lean propositional shortcuts apply only when BOTH arguments land in Prop.
+SORT_LOGIC = {
+    LOGIC + ".◌↔◌": ("AnttMaps", "core:bidirectional-maps"),
+    LOGIC + ".◌∨₁◌": ("(AnttTrunc (PSum {0} {1}))", "core:truncated-sum"),
+}
+
+
+def propositional_inputs(args, original_names=()):
+    return len(args) == 2 and all(isprop(a, original_names) for a in args)
+
+
 def isprop(t, original_names=()):
     h, args = t.spine()
     while h.tag == 6:
@@ -334,7 +348,11 @@ def isprop(t, original_names=()):
     if h.tag == 9 and h.value in (("fst", "snd"), ("0", "1")):
         return all(isprop(a, original_names) for a in h.args)
     if h.tag in (2, 13):
-        return h.value in PROPS and h.value not in original_names
+        if h.value in original_names:
+            return False
+        if h.value in SORT_LOGIC:
+            return propositional_inputs(args, original_names)
+        return h.value in PROPS
     return False
 
 
@@ -357,8 +375,6 @@ PROPS = {
     PATH + ".◌≡◌",
     PATH + ".Path",
     LOGIC + ".◌≢◌",
-    LOGIC + ".◌↔◌",
-    LOGIC + ".◌∨₁◌",
     BOOL + ".So",
     BOOL + ".le",
     BOOL + ".lt",
@@ -368,25 +384,25 @@ PROPS = {
 
 
 
-def path_application_context(body, hole):
-    """Abstract one and the same p@i through binder-free applications and projections."""
+def path_application_context(body, hole, budget=15000):
+    """Abstract the same p@i through applications, constructors and projections."""
     nodes, values, witnesses = [(body, False)], [], []
     while nodes:
         t, done = nodes.pop()
-        if done and t.tag == 8:
-            arg, fn = values.pop(), values.pop()
-            values.append(Term(8, args=(fn, arg)))
-        elif done:
-            values[-1] = Term(11, t.value, (values[-1],), t.levels)
+        if not done:
+            budget -= 1
+            if budget < 0:
+                raise Unsupported("expansion limit")
+        if done:
+            start = len(values) - len(t.args)
+            values[start:] = [Term(t.tag, t.value, tuple(values[start:]), t.levels)]
         elif (t.tag == 37 and len(t.args) == 2
               and t.args[1].tag == 1 and t.args[1].value == 0):
             witnesses.append(t.args[0])
             values.append(Term(-1, hole))
-        elif t.tag == 8:
-            fn, arg = t.args
-            nodes.extend(((t, True), (arg, False), (fn, False)))
-        elif t.tag == 11:
-            nodes.extend(((t, True), (t.args[0], False)))
+        elif t.tag in (8, 11, 15) and t.args:
+            nodes.append((t, True))
+            nodes.extend((arg, False) for arg in reversed(t.args))
         else:
             # Do not descend under binders or into other core constructs.
             # Their remaining interval uses still fail in the renderer.
@@ -432,6 +448,90 @@ class Renderer:
             raise Unsupported("non-predicate type")
         return f"(∀ {' '.join(binders)}, Prop)"
 
+    def discriminate(self, coe, ctx):
+        """Replay cc's transport of the empty record along a constructor test.
+
+        Only a constant Unit/empty branch for each constructor qualifies.
+        The carrier being tested remains the original datatype, and the
+        transported witness in the predicate interpretation is True.intro.
+        In particular this does not turn arbitrary universe paths into casts.
+        """
+        if self.original_names.intersection(("Prim.Unit", "Prim.⊥")):
+            raise Unsupported("constructor discrimination requires interpreted branches")
+        start, end, line, point = coe.args
+        if (start.tag, end.tag) != (21, 22) or line.tag != 31 or len(line.args) != 1 \
+                or point != Term(10, ()):
+            raise Unsupported("unsupported constructor transport")
+        h, args = line.args[0].spine()
+        # Number of type parameters, binders in the second constructor case
+        # (including recursive hypotheses).
+        shape = {
+            BOOL + ".Bool": (0, 0),
+            OPTION + ".Option": (1, 1),
+            LIST + ".List": (1, 3),
+            **{name + ".ℕ": (0, 2) for name in NATS},
+        }.get(h.value) if h.tag == 14 else None
+        if shape is None or len(args) != shape[0] + 4:
+            raise Unsupported("unsupported constructor transport")
+        motive, first, second, path = args[-4:]
+        for _ in range(shape[1]):
+            if second.tag != 7:
+                raise Unsupported("nonconstant constructor test")
+            second, = second.args
+        if (motive.tag != 7 or motive.args[0].tag != 5 or
+                {first.value, second.value} != {"Prim.Unit", "Prim.⊥"} or
+                first.tag not in (2, 13, 16) or second.tag not in (2, 13, 16) or
+                path.tag != 37 or len(path.args) != 2 or path.args[1] != Term(1, 0)):
+            raise Unsupported("unsupported constructor test")
+        hidden = ctx + (None,)
+        witness = self.term(path.args[0], hidden)
+        rec = self.term(h, hidden)
+        params = [self.term(a, hidden) for a in args[:-4]]
+        a, b = ("True", "False") if first.value == "Prim.Unit" else ("False", "True")
+        if shape[1]:
+            b = "(fun " + "_ " * shape[1] + "=> " + b + ")"
+        predicate = app(rec, *params, "(fun _ => Prop)", a, b)
+        self.interpretations.update(("Prim.Unit", "Prim.⊥", "core:constructor-discrimination"))
+        return app("anttTransport", witness, predicate, "True.intro")
+
+    def nat_test(self, t, ctx):
+        """Lower nested Nat constructor tests when every leaf is Unit or empty."""
+        self.budget -= 1
+        if self.budget < 0:
+            raise Unsupported("expansion limit")
+        if t.tag in (2, 13, 16) and t.value in ("Prim.Unit", "Prim.⊥") and t.value not in self.original_names:
+            self.interpretations.add(t.value)
+            return "True" if t.value == "Prim.Unit" else "False"
+        h, args = t.spine()
+        if (h.tag != 14 or h.value != "Prim.Native.Nat.ℕ" or len(args) != 4
+                or args[0].tag != 7 or args[0].args[0].tag != 5
+                or args[2].tag != 7 or args[2].args[0].tag != 7):
+            raise Unsupported("not a natural number discrimination tree")
+        _, z, s, n = args
+        x = f"x{len(ctx)}"
+        # The recursive hypothesis would have changed sorts, so forbid use.
+        body = self.nat_test(s.args[0].args[0], ctx + (x, None))
+        return app(self.term(h, ctx), "(fun _ => Prop)", self.nat_test(z, ctx),
+                   f"(fun {x} _ => {body})", self.term(n, ctx))
+
+    def nat_le_test(self, args, ctx):
+        """Recognize the order recursor's unit-valued methods and test motive."""
+        m, z, s = args[:3]
+        def strip(t, n):
+            for _ in range(n):
+                if t.tag != 7:
+                    raise Unsupported("expected order eliminator lambda")
+                t, = t.args
+            return t
+        for method in (strip(z, 1), strip(s, 4)):
+            if method.tag != 2 or method.value != "Prim.tt" or method.value in self.original_names:
+                raise Unsupported("expected a unit method")
+        names = tuple(f"x{i}" for i in range(len(ctx), len(ctx)+3))
+        test = self.nat_test(strip(m, 3), ctx + names)
+        self.interpretations.update(("Prim.tt", "core:order-discrimination"))
+        return app("natLeRec", f"(fun {' '.join(names)} => {test})",
+                   "(fun _ => True.intro)", "(fun _ _ _ _ => True.intro)")
+
     def term(self, t, ctx=()):
         self.budget -= 1
         if self.budget < 0:
@@ -473,7 +573,7 @@ class Renderer:
         elif h.tag == 36 and len(h.args) == 1:
             body = h.args[0]
             hole = f"pcong{len(ctx)}"
-            if (context := path_application_context(body, hole)) is not None:
+            if (context := path_application_context(body, hole, self.budget)) is not None:
                 path, motive = context
                 witness = at(path, None)
                 f = app("anttCongrArg", witness, f"(fun {hole} => {at(motive, None)})")
@@ -491,6 +591,18 @@ class Renderer:
             # its starting term. This is not a general constant-line rule.
             f = emit(h.args[3])
             self.interpretations.add("core:coe-equal-endpoints")
+        elif (h.tag == 42 and len(h.args) == 4 and h.args[:2] == (Term(22), Term(21))
+              and h.args[2].tag == 31 and len(h.args[2].args) == 1):
+            rel, endpoints = h.args[2].args[0].spine()
+            if (rel.tag != 13 or rel.value != "Prim.Native.Nat.◌≤◌" or rel.value in self.original_names
+                    or len(endpoints) != 2
+                    or any(p.tag != 37 or len(p.args) != 2 or p.args[1] != Term(1, 0)
+                           for p in endpoints)):
+                raise Unsupported("unsupported order transport")
+            f = app("natLeBy", *(at(p.args[0], None) for p in endpoints), emit(h.args[3]))
+            self.interpretations.update((rel.value, "core:order-transport"))
+        elif h.tag == 42 and len(h.args) == 4:
+            f = self.discriminate(h, ctx)
         elif h.tag == 43 and len(h.args) >= 4 and h.args[0] == h.args[1]:
             f = emit(h.args[3])
             self.interpretations.add("core:hcom-equal-endpoints")
@@ -542,7 +654,7 @@ class Renderer:
             first = emit(h.args[0])
             try:
                 second = at(h.args[1], None)
-                if isprop(h.args[1], self.original_names):
+                if any(isprop(a, self.original_names) for a in h.args):
                     # A nondependent proof field is still a Sort-valued
                     # field; Prod only accepts Type-valued arguments.
                     f = f"(PSigma (fun ({x} : {first}) => {second}))"
@@ -551,20 +663,40 @@ class Renderer:
             except Unsupported as err:
                 if str(err) != "unsupported dependent field":
                     raise
-                f = f"(PSigma (fun ({x} : {first}) => {at(h.args[1], x)}))"
+                rel, pieces = h.args[1].spine()
+                if (rel.tag == 2 and rel.value in ("Prim.Path", PATH + ".Path", PATH + ".◌≡◌")
+                        and rel.value not in self.original_names
+                        and len(pieces) == 3 and rel.levels != ((0, ()),)):
+                    # A dependent equality can raise the universe of the pair
+                    # even though the translated proof itself lives in Prop.
+                    self.interpretations.update((rel.value, "core:universe-path-pair"))
+                    f = app("AnttPathPair", first, *(
+                        f"(fun {x} => {at(piece, x)})" for piece in pieces
+                    ))
+                else:
+                    f = f"(PSigma (fun ({x} : {first}) => {at(h.args[1], x)}))"
         elif h.tag == 10 and h.value in (("fst", "snd"), ("0", "1")):
-            # Named fields take precedence even when the nominal declaration
-            # has them in another order. The sole fallback is And, not an
-            # arbitrary anonymous constructor.
+            # Elaborate against the target pair, And or Iff without copying
+            # subterms at each nested introduction.
             a, b = map(emit, h.args)
-            f = f"(by first | exact {{ fst := {a}, snd := {b} }} | exact And.intro {a} {b})"
+            f = f"(anttPair%[{a},{b}])"
         elif h.tag == 10:
             if len(set(h.value)) != len(h.value):
                 raise Unsupported("repeated fields in record introduction")
             if not h.value:
                 f = "(by first | exact {} | exact PUnit.unit)"
             else:
-                fields = [(n, emit(a)) for n, a in zip(h.value, h.args)]
+                fields = []
+                for n, a in zip(h.value, h.args):
+                    value = emit(a)
+                    # In a NatStr-like record the order is a Type-valued
+                    # relation, while applications outside records use Prop.
+                    # Lift only a bare, resolved natural order in that field.
+                    if (n == "◌≤◌" and a.tag in (2, 13) and a.value not in self.original_names and
+                            a.value in {m + ".◌≤◌" for m in NATS}):
+                        self.interpretations.add("core:lifted-nat-order-field")
+                        value = "(fun x y : Nat => PLift (x ≤ y))"
+                    fields.append((n, value))
                 nominal = "({ " + ", ".join(f"{field_ident(n)} := {a}" for n,a in fields) + " })"
                 labelled = ", ".join(f'("{ident(n)}", {a})' for n,a in fields)
                 f = f"(anttRow%[{nominal}; {labelled}])"
@@ -600,9 +732,16 @@ class Renderer:
                 lift = (k + 1, tuple((i, offset + 1) for i, offset in offsets))
                 f = at_levels("PUnit" if name == "Prim.Unit" else "PUnit.unit", (lift,))
                 self.interpretations.add(name)
+            elif (name in linear.CERTIFICATES and name not in self.original_names
+                  and len(args) == (6 if name.endswith(".follows") else 3)):
+                f = linear.certificate(self, name, args, ctx)
+                args = ()
             elif name in OPS and name not in self.original_names:
                 self.interpretations.add(name)
                 fmt = OPS[name]
+                if name in SORT_LOGIC and not propositional_inputs(args, self.original_names):
+                    fmt, key = SORT_LOGIC[name]
+                    self.interpretations.add(key)
                 arity = 1 + max(map(int, re.findall(r"{([0-9]+)}", fmt)), default=-1)
                 rendered = [emit(a) for a in args[:arity]]
                 if len(rendered) < arity:
@@ -630,6 +769,12 @@ class Renderer:
             ctor = ctor.split(".")[-1]
             if family in {m + ".ℕ" for m in NATS} and ctor in ("zero", "suc"):
                 f = "Nat.zero" if ctor == "zero" else "Nat.succ"
+            elif family == "Prim.Native.Nat.Ordering" and ctor in ("lt", "eq", "gt"):
+                f = "Ordering." + ctor
+                self.interpretations.add(family)
+            elif family == "Prim.Native.Nat.◌≤◌" and ctor in ("zero-le", "suc-le-suc"):
+                f = "Nat.zero_le" if ctor == "zero-le" else "@Nat.succ_le_succ"
+                self.interpretations.add(family)
             elif family == LOGIC + ".◌⊎◌" and ctor in ("inl", "inr"):
                 f = "PSum." + ctor
                 self.interpretations.add(family)
@@ -645,11 +790,14 @@ class Renderer:
                 self.interpretations.add(family)
             else:
                 raise Unsupported("constructor " + str(h.value))
+            self.interpretations.add(family)
             args = h.args + args
         elif h.tag == 14:
             f = {
                 "Prim.Dec": "@antDecRec",
                 "Prim.⊥": "@False.rec",
+                "Prim.Native.Nat.Ordering": "@orderingRec",
+                "Prim.Native.Nat.◌≤◌": "natLeRec",
                 LOGIC + ".◌⊎◌": "@psumRec",
                 BOOL + ".Bool": "@boolRec",
                 LIST + ".List": "@listRec",
@@ -660,6 +808,13 @@ class Renderer:
                 f = "(@listRec Char)"
             if h.value in self.original_names:
                 f = None
+            elif h.value == "Prim.Native.Nat.◌≤◌" and len(args) >= 3:
+                try:
+                    f = self.nat_le_test(args, ctx)
+                    args = args[3:]
+                except Unsupported:
+                    # A regular Prop-valued motive needs no lowering.
+                    pass
             if f:
                 self.interpretations.add(h.value)
             if not f and h.value in self.local_eliminators:
@@ -757,6 +912,8 @@ def translate(e, names, lean="lean", timeout=180, reprove=True, *, original_name
                 kind = "inductive" if item.kind == 2 else "structure"
                 data_renderer = Renderer(known, kernel_only, original_names)
                 generated = declaration(item, data_renderer)
+                if original_names.intersection(data_renderer.interpretations):
+                    raise Unsupported("interpretation conflicts with an original declaration")
                 if data_renderer.interpretations:
                     result["set_level_interpretations"] = sorted(data_renderer.interpretations)
                 others = tuple(ident(family) for family in generated.families[1:])
@@ -862,6 +1019,8 @@ def translate(e, names, lean="lean", timeout=180, reprove=True, *, original_name
                     command = "noncomputable def"
                     result["evaluation"] = "kernel_only"
                     kernel_only.add(name)
+            if original_names.intersection(r.interpretations):
+                raise Unsupported("interpretation conflicts with an original declaration")
             rows.append(Candidate(lname, f"{command} {decl} : {ty} := {val}", kind))
             known.add(name)
             result["status"] = kind

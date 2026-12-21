@@ -27,6 +27,61 @@ Use `--no-reprove` when you need to rule out replacement-proof synthesis.
 For direct source input, `antt2lean examples/PacketLabel.antt --root /path/to/rattle/antt --native-extension string --both --no-reprove`
 checks both AnTT kernels before replaying the proof of the UTF-8 byte count.
 
+### Replay a proof with its own arithmetic
+
+AnTT's proof of `n - m ≤ n` uses an indexed order whose inhabitants
+are witnesses. The following command brings that order, the natural numbers,
+their recursion principles, and the proof itself into Lean. The second
+invocation checks what another user would receive.
+
+```sh
+# ANTT_ROOT points at the built, pinned upstream antt directory.
+"$ANTT_ROOT/target/release/antt-export" --natives -o native.bin "$ANTT_ROOT/lib/native/src"
+antt2lean native.bin --name std.Nat.sub-le --original-closure --out build/sub
+antt2lean native.bin --name std.Nat.sub-le --original-closure --verify build/sub
+python -m bench.original_sub build/sub/report.json
+```
+
+The pinned example checks 17 declarations, three eliminators and five
+computation laws. Each has an empty Lean axiom report. The result of
+`std.Nat.sub-le` appears as a definition because the exported order
+is Type-valued. The last command checks the original declaration digests
+against the repository's roster. Run it from the checkout.
+
+* `--original-closure` follows all recorded dependencies and forbids
+  replacement proofs and recorded set-level substitutions. Any refused
+  dependency or failed generated law makes the command fail. Some
+  exports contain internal symbols that cannot be emitted independently.
+* `--prefer-original NAME` requires just the specified declaration to
+  use its exported body. Repeat the option as needed and include those
+  names in the selection or its dependency closure.
+* `--verify DIR` runs the same checks on inputs you supply and compares
+  both files byte for byte. It never executes the saved Lean text.
+  Use the same options, input and tool builds. A mismatch can also mean
+  the exporter, Lean version or diagnostic formatting changed.
+* `--require-clean` checks the entire AnTT session flag and admissions.
+  Libraries normally include built-in axioms even when the selected
+  declarations are independent of them. This stricter option is useful
+  for standalone core files.
+
+### Start from an original core file
+
+```sh
+core="$ANTT_ROOT/fixtures/accept/indexed-families/TreeForest.core.antt"
+antt2lean "$core" --both --require-clean --no-reprove --out build/tree
+antt2lean "$core" --both --require-clean --no-reprove --verify build/tree
+```
+
+The default core selection skips the seven built-in prelude declarations.
+The report records the source and Lean file hashes, full export digest,
+session flag, source build, Lean version, and per-item audits. Stored
+exports still rely on a trusted producer for the association between
+names, proof bodies and admissions. For independent source replay, supply
+a source file and `--both`. Agreement cannot establish the general
+soundness of the translation.
+
+### Interpreting the output
+
 Ordinary recursive, indexed and mutually recursive inductives can supply a Lean
 eliminator. Its signature is rendered from the actual exported eliminator
 interface; the adapter reconciles different method argument and constructor orders. Lean
@@ -99,3 +154,29 @@ a transport across any `Bool = Bool` equality leaves `true` unchanged.
 This rules out that shallow correspondence, not a richer embedding.
 The translator refuses the original univalent computation instead of
 silently erasing it.
+
+### Original Rattle compiler cases
+
+The pinned [compiler list cases](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/compiler/base/lists/src/Cases.antt)
+exercise Boolean branches, option elimination, constructor discrimination
+and arithmetic alternatives. All 15 requested declarations check with
+replacement proofs disabled, including six Lean proof terms and nine
+definitions. The 15 Lean axiom reports are empty. The gate checks each
+name and requires the arithmetic and constructor evidence to remain visible.
+
+```sh
+"$ANTT_ROOT/target/release/antt-export" --natives -o lists.bin \
+  "$ANTT_ROOT/../rattle/compiler/base/lists/src"
+antt2lean lists.bin --prefix RattleLists.Cases. --with-dependencies \
+  --no-reprove --out build/cases
+python -m bench.rattle_gate build/cases/report.json
+```
+
+The two arithmetic decisions carry native linear certificates. Lean
+checks their factors, expressions, premises and final inequality using
+[a proved linear evaluator](antt2lean/linear.py). This covers explicit
+linear combinations, including scalar multiplication by a literal. The
+interpreter rejects unsupported products. The replay still uses named
+interpretations such as natural-number comparison. The count covers
+this module's 15 requested cases. It excludes the dependency inventory
+and the rest of the compiler.

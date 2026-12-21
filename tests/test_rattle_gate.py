@@ -2,35 +2,34 @@
 
 import unittest
 
-from bench.rattle_gate import CASE_NAMES, PROOF_NAMES, check
+from bench.rattle_gate import CASE_NAMES, PROOF_NAMES, REQUIRED_RULES, check
 
 
 def report():
-    cases = sorted(CASE_NAMES - PROOF_NAMES)
     return {
         "reprove": False,
         "items": [
-            {"name": "RattleLists.Cases." + name, "role": "requested",
-             "status": status}
-            for names, status in ((sorted(PROOF_NAMES), "proof_term"),
-                                  (cases[:9], "definition"),
-                                  (cases[9:], "unsupported"))
-            for name in names
+            {"name": "RattleLists.Cases." + name, "role": "requested", "axioms": [],
+             "status": "proof_term" if name in PROOF_NAMES else "definition",
+             "set_level_interpretations": sorted(REQUIRED_RULES.get(name, ()))}
+            for name in sorted(CASE_NAMES)
         ],
     }
 
 
 class RattleGate(unittest.TestCase):
-    def test_accepts_baseline_and_gain(self):
-        r = report()
-        self.assertEqual(check(r), 11)
-        r["items"][-1]["status"] = "proof_term"
-        self.assertEqual(check(r), 12)
+    def test_full_replay(self):
+        self.assertEqual(check(report()), 15)
+        self.assertEqual(len(PROOF_NAMES), 6)
 
     def test_rejects_replacement_proof_even_in_dependency(self):
         r = report()
         r["items"].append({"name": "helper", "role": "dependency", "status": "reproved"})
         with self.assertRaisesRegex(ValueError, "Unexpected synthesized proof"):
+            check(r)
+        r = report()
+        r["reprove"] = True
+        with self.assertRaisesRegex(ValueError, "reproof disabled"):
             check(r)
 
     def test_rejects_missing_case_and_coverage_loss(self):
@@ -38,14 +37,22 @@ class RattleGate(unittest.TestCase):
         r["items"][-1]["name"] += "_replacement"
         with self.assertRaisesRegex(ValueError, "selection differs"):
             check(r)
-        r = report()
-        r["items"][2]["status"] = "lean_failed"
-        with self.assertRaisesRegex(ValueError, "below 11/15"):
-            check(r)
+        for row in report()["items"]:
+            with self.subTest(name=row["name"]):
+                r = report()
+                actual = next(item for item in r["items"] if item["name"] == row["name"])
+                actual["status"] = "definition" if row["status"] == "proof_term" else "lean_failed"
+                with self.assertRaisesRegex(ValueError, "no longer replays"):
+                    check(r)
 
-    def test_rejects_lost_named_proof_even_when_count_is_recovered(self):
+    def test_rejects_missing_witness_or_axiom_audit(self):
         r = report()
-        r["items"][0]["status"] = "unsupported"
-        r["items"][-1]["status"] = "proof_term"
-        with self.assertRaisesRegex(ValueError, "Original Rattle proof no longer replays"):
+        row = next(item for item in r["items"] if item["name"].endswith(".same_or_not"))
+        row["set_level_interpretations"].remove("core:linear-certificate")
+        with self.assertRaisesRegex(ValueError, "Missing original witness"):
             check(r)
+        for axioms in (None, ["propext"], ["sorryAx"]):
+            r = report()
+            r["items"][0]["axioms"] = axioms
+            with self.assertRaisesRegex(ValueError, "empty axiom audit"):
+                check(r)

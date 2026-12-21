@@ -25,6 +25,21 @@ def dependency_order(export, selected):
     return [name for name in export.items if name in needed]
 
 
+def original_failures(rows):
+    """Check all selected declarations, including individually audited auxiliaries."""
+    failed = []
+    for row in rows:
+        if (row["status"] not in {"definition", "proof_term", "structure", "inductive"}
+                or "axioms" not in row or row.get("set_level_interpretations")):
+            failed.append(row["name"])
+            continue
+        for key, required in (("eliminators", "definition"), ("iota_rules", "proof_term")):
+            for aux in row.get(key, ()):
+                if aux["status"] != required or "axioms" not in aux:
+                    failed.append(aux["lean"])
+    return failed
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="antt2lean", description=__doc__)
     p.add_argument(
@@ -99,6 +114,8 @@ def main(argv=None):
                            help="select dependencies and require original names throughout, disabling reproof")
     args = p.parse_args(argv)
     if args.original_closure:
+        if args.partial:
+            p.error("--original-closure requires complete replay")
         args.with_dependencies = args.no_reprove = True
     if args.list and args.verify:
         p.error("--verify requires translation")
@@ -196,7 +213,13 @@ def main(argv=None):
                 (args.out / filename).write_bytes(data)
         print(json.dumps(counts, sort_keys=True))
         refused = counts["unsupported"] + counts["lean_failed"]
-        if any(r["name"] in set(args.prefer_original) and r["status"] in ("unsupported", "lean_failed")
+        if args.original_closure:
+            failures = original_failures(rows)
+            if failures:
+                print("incomplete original closure: " + ", ".join(failures[:10]), file=sys.stderr)
+                return 2
+        preferred = set(args.prefer_original)
+        if any(r["name"] in preferred and r["status"] in ("unsupported", "lean_failed")
                for r in rows):
             return 2
         return 2 if refused and (not args.partial or refused == len(names)) else 0
