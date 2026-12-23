@@ -1,0 +1,1308 @@
+{
+  "rattle2rust": "b0ce58ab1b5b4e2052d4dbe0e8a188b8e6a84b5c",
+  "rattle": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+  "rv2lean": "23284259889952d916acdc9c5d4d93e00f4145b0",
+  "prelude": {
+    "path": "logic/generated/src/Prelude.antt",
+    "sha256": "b5574ff2f9763f30b3452891f6f4d6d7517bc57987278c0c6162afc9fdb6fa62",
+    "imports": {
+      "Prim.Native.Nat": [
+        "\u2115",
+        "\u25cc%\u25cc",
+        "\u25cc*\u25cc",
+        "\u25cc+\u25cc",
+        "\u25cc-\u25cc",
+        "\u25cc/\u25cc",
+        "\u25cc<\u25cc",
+        "\u25cc\u2264\u25cc"
+      ],
+      "std.Bool": [
+        "Bool",
+        "cond",
+        "false",
+        "not",
+        "true"
+      ],
+      "native.Bool": [
+        "eqb"
+      ],
+      "std.Path": [
+        "\u25cc\u2261\u25cc"
+      ],
+      "std.Logic": [
+        "\u25cc\u2194\u25cc"
+      ]
+    }
+  },
+  "functions": {
+    "checks": {
+      "crate": "library/core/tests/numbers/unsigned/src/main.rt",
+      "crate_sha256": "b503a1f34d2883518c0ceb4b9ce5ad36441af2f63e39e5d0d578312f1ec633bc",
+      "module": "library/core/tests/numbers/unsigned/src/main.rt",
+      "attributes": [
+        "total"
+      ],
+      "mode": "total",
+      "location": "library/core/tests/numbers/unsigned/src/main.rt:18",
+      "file_sha256": "b503a1f34d2883518c0ceb4b9ce5ad36441af2f63e39e5d0d578312f1ec633bc",
+      "source_sha256": "bfe7f3608af6cbe5ad1882127b5f6654b0e3df684d9493fd4a20d0995abe55e0",
+      "split": "external"
+    },
+    "is_at_most": {
+      "crate": "library/core/tests/operators/orderings/src/lib.rt",
+      "crate_sha256": "8e632718ea6cb063923a04e8c669784be5851e1868ff61fa294d62cbc87fd2c5",
+      "module": "library/core/tests/operators/orderings/src/lib.rt",
+      "attributes": [],
+      "mode": "partial",
+      "location": "library/core/tests/operators/orderings/src/lib.rt:19",
+      "file_sha256": "8e632718ea6cb063923a04e8c669784be5851e1868ff61fa294d62cbc87fd2c5",
+      "source_sha256": "7297fd33f2bf560814b04dc82c9754d72d02900488ac7fbefb4f8cca5cf1719a",
+      "split": "external"
+    },
+    "is_at_least": {
+      "crate": "library/core/tests/operators/orderings/src/lib.rt",
+      "crate_sha256": "8e632718ea6cb063923a04e8c669784be5851e1868ff61fa294d62cbc87fd2c5",
+      "module": "library/core/tests/operators/orderings/src/lib.rt",
+      "attributes": [],
+      "mode": "partial",
+      "location": "library/core/tests/operators/orderings/src/lib.rt:25",
+      "file_sha256": "8e632718ea6cb063923a04e8c669784be5851e1868ff61fa294d62cbc87fd2c5",
+      "source_sha256": "b8c5a0deb63c8780165a47ff03bf1744d9e94fb0824c101adaa3b7a28504be46",
+      "split": "external"
+    },
+    "through_big_endian": {
+      "crate": "library/core/tests/sequences/bytes/src/lib.rt",
+      "crate_sha256": "92f921a0d03a752f6eb327459305a7f6fed9700efff3b4058854710058bfe559",
+      "module": "library/core/tests/sequences/bytes/src/lib.rt",
+      "attributes": [],
+      "mode": "partial",
+      "location": "library/core/tests/sequences/bytes/src/lib.rt:12",
+      "file_sha256": "92f921a0d03a752f6eb327459305a7f6fed9700efff3b4058854710058bfe559",
+      "source_sha256": "5960850d4ba095acb1df62838498f59e826683e4c25ffa57fa62fc438c52b97e",
+      "split": "external"
+    },
+    "swap_halves": {
+      "crate": "library/core/tests/sequences/bytes/src/lib.rt",
+      "crate_sha256": "92f921a0d03a752f6eb327459305a7f6fed9700efff3b4058854710058bfe559",
+      "module": "library/core/tests/sequences/bytes/src/lib.rt",
+      "attributes": [],
+      "mode": "partial",
+      "location": "library/core/tests/sequences/bytes/src/lib.rt:30",
+      "file_sha256": "92f921a0d03a752f6eb327459305a7f6fed9700efff3b4058854710058bfe559",
+      "source_sha256": "3538d4d60c4be2808d5f091e4b450902675eb207a216686de1d2edf23d33b5e4",
+      "split": "external"
+    },
+    "through_memory_order": {
+      "crate": "library/core/tests/sequences/bytes/wide/src/lib.rt",
+      "crate_sha256": "cb00fab8d4a299db3bb0754053196694613ee46c53da30ad5f814f13c7bbd327",
+      "module": "library/core/tests/sequences/bytes/wide/src/lib.rt",
+      "attributes": [
+        "total"
+      ],
+      "mode": "total",
+      "location": "library/core/tests/sequences/bytes/wide/src/lib.rt:14",
+      "file_sha256": "cb00fab8d4a299db3bb0754053196694613ee46c53da30ad5f814f13c7bbd327",
+      "source_sha256": "f7e0f74acb66ac2b224ad973e2c734259bf7db882d7a06661a386dbd838f4361",
+      "split": "external"
+    },
+    "has_flag": {
+      "crate": "library/std/src/lib.rt",
+      "crate_sha256": "c4fc873fc83301ae64bcc5d917126514054a39d79c53f7ca0ca54775bd8524de",
+      "module": "library/std/src/fs/options.rt",
+      "attributes": [
+        "total"
+      ],
+      "mode": "total",
+      "location": "library/third_party/rust/std/src/fs/options.rt:210",
+      "file_sha256": "66d1bfcf5fd755cb1ea9927c6f89ecc3c742858800ef1e449600173330280d86",
+      "source_sha256": "fef246b7e6e7fb158b353669180a5ab989bce210e0ec3ec5ed8bf56411fda3f3",
+      "split": "external"
+    },
+    "word_above": {
+      "crate": "compiler/backend/codegen/baseline/src/lib.rt",
+      "crate_sha256": "8bc2420e934b55d18b751a4c0c73f1f3c9a5acc256484a58635e214051f5a24c",
+      "module": "compiler/backend/codegen/baseline/src/generic.rt",
+      "attributes": [
+        "targets(\"x86_64-linux\")",
+        "total(derives)",
+        "never_panics"
+      ],
+      "mode": "noPanic",
+      "location": "compiler/backend/codegen/baseline/src/generic.rt:727",
+      "file_sha256": "383a0a2754bb41a618e95469ace28dbd1626566bdcdb0335246f7b66e90fbc4f",
+      "source_sha256": "a9efbe5114578aa2147fe732afcb8f88609ae362486aa36ac7872af7e50cef99",
+      "split": "expanded"
+    },
+    "half_way": {
+      "crate": "compiler/backend/codegen/optimizing/passes/simplify/src/lib.rt",
+      "crate_sha256": "cf1046a59f8e75089a32e9d77557131dc8b95d4ad0856b75b54c4b88381b779c",
+      "module": "compiler/backend/codegen/optimizing/passes/simplify/src/walk/bytes/shuffled/traced.rt",
+      "attributes": [
+        "targets(\"x86_64-linux\")",
+        "total"
+      ],
+      "mode": "total",
+      "location": "compiler/backend/codegen/optimizing/passes/simplify/src/walk/bytes/shuffled/traced.rt:54",
+      "file_sha256": "6a2a4178f572b2d458fbd8b5f0432a730d718f0a6bea1efb6ab2b6bd9313894b",
+      "source_sha256": "50ef75e0ae15bbd4cb64bfd837d9d2d7f6b4a02a87f6cd659ab77ebc9a0d3796",
+      "split": "expanded"
+    },
+    "lower_row": {
+      "crate": "compiler/backend/codegen/optimizing/passes/simplify/src/lib.rt",
+      "crate_sha256": "cf1046a59f8e75089a32e9d77557131dc8b95d4ad0856b75b54c4b88381b779c",
+      "module": "compiler/backend/codegen/optimizing/passes/simplify/src/walk/memory/copied.rt",
+      "attributes": [
+        "targets(\"x86_64-linux\")",
+        "total"
+      ],
+      "mode": "total",
+      "location": "compiler/backend/codegen/optimizing/passes/simplify/src/walk/memory/copied.rt:164",
+      "file_sha256": "6781e4bda41dcd54e93dcfd4b15a24e17d4705f7e4dc0091c8c87e066bd1e5a3",
+      "source_sha256": "ad6b0df46bd41f8bf96a7dd4d84e6bf2f75285a1341138129dd71fcc9dc4e9ca",
+      "split": "expanded"
+    },
+    "alike": {
+      "crate": "compiler/backend/codegen/optimizing/passes/vector/src/lib.rt",
+      "crate_sha256": "07d99f372f41db1ba4da0de5d37eb6b1d54c40a95ff41dccc92c7f1720e8ed1b",
+      "module": "compiler/backend/codegen/optimizing/passes/vector/src/flags.rt",
+      "attributes": [
+        "targets(\"x86_64-linux\")",
+        "total"
+      ],
+      "mode": "total",
+      "location": "compiler/backend/codegen/optimizing/passes/vector/src/flags.rt:321",
+      "file_sha256": "42b8926015f37a0af3c103fb673acb885d3369223260bae789fd9924954ed32d",
+      "source_sha256": "14ee1f1bc7c7b4b46634f5bfa36e21837d5d2c4d6e13bdf64e451ec95ca7a741",
+      "split": "expanded"
+    },
+    "only_if": {
+      "crate": "compiler/backend/passes/optimize/src/lib.rt",
+      "crate_sha256": "f360f5b1614486b24db5250aa853023b6d7a79e48fc4f79c93661fbc0cf7a77c",
+      "module": "compiler/backend/passes/optimize/src/heuristics/odds.rt",
+      "attributes": [
+        "targets(\"x86_64-linux\")",
+        "total(derives)",
+        "never_panics"
+      ],
+      "mode": "noPanic",
+      "location": "compiler/backend/passes/optimize/src/heuristics/odds.rt:93",
+      "file_sha256": "d17a62803e1bd9b78b43f85e87ac7eecd7876823d87276ebf5c3c9d7c7537f53",
+      "source_sha256": "85e3ec8699e929364ef31b23299a8200a79bcb1b1108d4584d9a8436d2ff098b",
+      "split": "expanded"
+    },
+    "alone": {
+      "crate": "compiler/proving/proof-terms/tests/examples/calls/names/src/lib.rt",
+      "crate_sha256": "1c67ebe3cf2ec5698170a1ae37e9ea6680f7567a29f2692bc9aecbd4cbc1993e",
+      "module": "compiler/proving/proof-terms/tests/examples/calls/names/src/lib.rt",
+      "attributes": [],
+      "mode": "partial",
+      "location": "compiler/proving/proof-terms/tests/examples/calls/names/src/lib.rt:11",
+      "file_sha256": "1c67ebe3cf2ec5698170a1ae37e9ea6680f7567a29f2692bc9aecbd4cbc1993e",
+      "source_sha256": "ff55921019558b55f9034b8de35856cb0041e4670d6c0f2035bacd0de0c56fa4",
+      "split": "expanded"
+    },
+    "latter": {
+      "crate": "compiler/proving/proof-terms/tests/examples/calls/src/lib.rt",
+      "crate_sha256": "4db08377a6a576f631b28ae6886d0a110261a73c6b24092676aaa9f7fbd58f62",
+      "module": "compiler/proving/proof-terms/tests/examples/calls/src/lib.rt",
+      "attributes": [
+        "total"
+      ],
+      "mode": "total",
+      "location": "compiler/proving/proof-terms/tests/examples/calls/src/lib.rt:10",
+      "file_sha256": "4db08377a6a576f631b28ae6886d0a110261a73c6b24092676aaa9f7fbd58f62",
+      "source_sha256": "3964f0d0c0bc3adc7c96f25f51e7c6ac3b66e6e65decd0cf07fe5a31598b8133",
+      "split": "expanded"
+    }
+  },
+  "header_theorems": [
+    "Results.checks_domain_header",
+    "Results.checks_relation_header",
+    "Results.is_at_most_domain_header",
+    "Results.is_at_most_relation_header",
+    "Results.is_at_least_domain_header",
+    "Results.is_at_least_relation_header",
+    "Results.through_big_endian_domain_header",
+    "Results.through_big_endian_relation_header",
+    "Results.swap_halves_domain_header",
+    "Results.swap_halves_relation_header",
+    "Results.through_memory_order_domain_header",
+    "Results.through_memory_order_relation_header",
+    "Results.has_flag_domain_header",
+    "Results.has_flag_relation_header",
+    "Results.word_above_domain_header",
+    "Results.word_above_relation_header",
+    "Results.half_way_domain_header",
+    "Results.half_way_relation_header",
+    "Results.lower_row_domain_header",
+    "Results.lower_row_relation_header",
+    "Results.alike_domain_header",
+    "Results.alike_relation_header",
+    "Results.only_if_domain_header",
+    "Results.only_if_relation_header",
+    "Results.alone_domain_header",
+    "Results.alone_relation_header",
+    "Results.latter_domain_header",
+    "Results.latter_relation_header"
+  ],
+  "kernels": [
+    "new",
+    "proved"
+  ],
+  "header_axioms": [],
+  "headers_sha256": "fdbe4b124f7e0514fc5e9389f221565d210f9a881e90d3103985f30987084240",
+  "compiler_driver_sha256": "c45c5495fda5df32a054bb2c1e46d2bc20a181ad1cc428dc1425efc06ef35226",
+  "host_proofs_sha256": "e52ed012da7aff8b67dd7d0e130c21cb090ba756e79b82c827df884568749939",
+  "kernel_audit_sha256": "ddfb00c4ab631e20073944dd42630acf11b3a0f96ccde97394f581cab54f7ab2",
+  "archived_header_audit_sha256": "3307c3d42b053ec81a9d70dd9507ecb7cd79fa49ac9cdf2c7151b923a7cfefb3",
+  "archived_header_hashes_match": true,
+  "export_sha256": "876fdc7f970b6a7be5f3feab1b158b08a55e511c9f8ed6a07651fddcadd1a7bd",
+  "scalar_content_hashes": {
+    "bridge.latter_relation": [
+      "6ce881e3e0c38b5f592dc94417dcff9b774aa3f140cf9b46cbd8c5e8e6e8108b",
+      "ea80dd25d5c866b7bb1aa95db676d53f0dcf0be6bf478bea4ada4ea9ba517233"
+    ],
+    "std.Bool.Bool": [
+      "2b883db28c0522602904a5f46613a56fe970bb7b6d73e3d19b54c7b4f5fe0c6e"
+    ],
+    "std.Path.\u25cc\u2261\u25cc": [
+      "bff6d27617f982b73b7d2f48375e18977d623f88249428b514c0e6f0675920db",
+      "224c9cfd24db926b8dd0c36dcddb8b0351fde308e1536ddfa8d3f3ca655b3344"
+    ],
+    "bridge.latter_domain": [
+      "8284a4af97e45d6c76ac91a3c78e04c453e58e25b6425eb58e65a27028478ace",
+      "8f23a8fd43d7f7d45c8334af6689323fd7f5d22672b7996c13a9bf4b7021afe0"
+    ],
+    "bridge.alone_relation": [
+      "8284a4af97e45d6c76ac91a3c78e04c453e58e25b6425eb58e65a27028478ace",
+      "fe5e62c7293280042dd3c1b031e93d8f4f1a485bdfcc70616ed2d86231acc3ee"
+    ],
+    "bridge.alone_domain": [
+      "ffd8407f234bd239bbd226222db094f29911122b35d722085dde4b8b61f92367",
+      "4bee4310495758f184ded1eef7669b16c9cc2db44b22ba2f4022c04f21df4b17"
+    ],
+    "bridge.only_if_relation": [
+      "7732db089f8a58c0c7cd3a0e9ce243fa9988d9cb005f545d01bc195b61f62a98",
+      "255a101f7a66e0a7ddad2f5e79abbc71761f498468b4a56be2f5e64a1f8326b9"
+    ],
+    "Prim.Native.Nat.\u25cc\u2264\u25cc": [
+      "22d14884522c7babf0b290a6173e6841ce0084a88fb88d8e734b851e0b38d707"
+    ],
+    "Prim.Native.Nat.\u2115": [
+      "3d6b536efdf4e889b38bf2f337b1f098efb78ef4567b7ef98a91aaba058f174e"
+    ],
+    "bridge.only_if_domain": [
+      "51d71a2802a5398b42297656e6920d828d06090e4b95cbe0c947e0c3e5974406",
+      "b4e2505efdf6b00a5e862d5942e9f51bf31c478c11ef7d687e7d259178870bfc"
+    ],
+    "bridge.alike_relation": [
+      "6ce881e3e0c38b5f592dc94417dcff9b774aa3f140cf9b46cbd8c5e8e6e8108b",
+      "36cb201ee179613ce49670b73b19477d1416d3627520c6f7c7c1e97d3d4bea20"
+    ],
+    "std.Bool.not": [
+      "8e11dcb34213c098dcaa0225e76fec2e6846040c8651f2d825df60315c17720f",
+      "656f47e3b1e33e5cb99d8f5867b189d959d02fe2be0416c58d20b28b2b8354b6"
+    ],
+    "std.Bool.cond": [
+      "a06bcea6ea60c0dfc52eab8bb2e0a37623c6d8a1353204066cfbb8cce3fa712d",
+      "9e69360792102184723687d83f6eba1215a4ae07a678ebfd8d8a944a75799a5c"
+    ],
+    "bridge.alike_domain": [
+      "8284a4af97e45d6c76ac91a3c78e04c453e58e25b6425eb58e65a27028478ace",
+      "b4e2505efdf6b00a5e862d5942e9f51bf31c478c11ef7d687e7d259178870bfc"
+    ],
+    "bridge.lower_row_relation": [
+      "1bf85aca6359f2619a7ccefb863866800c045a6cce8405c7f7fbaa401c400381",
+      "578c82ab6ac46d9992413d95b70b88a4484c46df32a8e8b90d2144b763f8d558"
+    ],
+    "bridge.lower_row_domain": [
+      "e3cee3e98363fb3dd4c544653b90d58766a209172d4b6c900fa6eb72d8a19b37",
+      "b4e2505efdf6b00a5e862d5942e9f51bf31c478c11ef7d687e7d259178870bfc"
+    ],
+    "bridge.half_way_relation": [
+      "e3cee3e98363fb3dd4c544653b90d58766a209172d4b6c900fa6eb72d8a19b37",
+      "af5a85b5dd3c396c1c0b47a67f0146e7de48b7094abc370c10ffd9b8955ea2fc"
+    ],
+    "bridge.half_way_domain": [
+      "ffd8407f234bd239bbd226222db094f29911122b35d722085dde4b8b61f92367",
+      "4bee4310495758f184ded1eef7669b16c9cc2db44b22ba2f4022c04f21df4b17"
+    ],
+    "bridge.word_above_relation": [
+      "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+      "5b4fb4da2f342fe19c5d427d15dd4d849a9e011c29a1cce9f2bfdf0d77de33ab"
+    ],
+    "Prim.Native.Nat.\u25cc-\u25cc": [
+      "457d798c79ffcbeea047613405c39d37072e6da5d57b1f32206b32a3bd65611d",
+      "f6c75d6300128fad198df4178fe986f870be29e9b654d7513a72cfde1ed8b8eb"
+    ],
+    "Prim.Native.Nat.\u25cc-\u25cc.@unfolding": [
+      "7b98e12b86eb4601d75fb67c31e3892e57c43a04b634b50a47881887dc7da623",
+      "b3b0807249b2e13b22a0d62bccfcee09322639996e238cb81ab255c0b80535c5"
+    ],
+    "Prim.Native.Nat.@{\u25cc-\u25cc}": [
+      "d3e78e1108bd4ffd5966c1559314857434a41aab001d52f0c38ddc935136594b",
+      "2186497a570347aec47b00165cfc89e4a0c1524eba33de61d4a75c93bf51b911"
+    ],
+    "bridge.word_above_domain": [
+      "e669b329abd2654b116deff79237f6edf6fead7917c13e2b9c95c1bef5ebd825",
+      "4bee4310495758f184ded1eef7669b16c9cc2db44b22ba2f4022c04f21df4b17"
+    ],
+    "bridge.has_flag_relation": [
+      "abb60cfd51b5727ab1c1ad6c1f40c254caae11b0bd11b4aa50614fc4b24ff0a2",
+      "b65c8ad64cbcfd460549ab36e8fd872c951e85b8925b1d0deb906cdc030d263c"
+    ],
+    "native.Bool.eqb": [
+      "947a874f50f6fe3c05692586df38e821c2da9bb248e153538f8d7b6ebec87a21",
+      "d3ae99bc911db4d2e06fc1600720ad6cec5d7d26f5d347bd65825664bba2622b"
+    ],
+    "native.Compare.is_eq": [
+      "5c572442061f30e3a93e392f2b670a00ffbd33d1dba534e1418ca858db06c1ca",
+      "5f409a031c8ffba221804f772c6ac6f3d1719442732103712c3274a7eb7a6837"
+    ],
+    "Prim.Native.Nat.Ordering": [
+      "ca89efa3c527dbe953a2c79965f67afebcc1f2165ea876ef55b964fdaa7052c8"
+    ],
+    "Prim.Native.Nat.compare": [
+      "23886cece55e3433f486ce6a24ee06bc37b1934c2c2596e100464cd4121108a6",
+      "f6c75d6300128fad198df4178fe986f870be29e9b654d7513a72cfde1ed8b8eb"
+    ],
+    "Prim.Native.Nat.compare.@unfolding": [
+      "c19a72ade7ff830c75653767361878a5eb08e0b86e38ba8e6b1399555135f493",
+      "5553b2b39fbf94f9d6d5ba4eec5e697d0de98c2122e6f124f234c4928889cfb2"
+    ],
+    "Prim.Native.Nat.@{compare}": [
+      "d3e78e1108bd4ffd5966c1559314857434a41aab001d52f0c38ddc935136594b",
+      "2186497a570347aec47b00165cfc89e4a0c1524eba33de61d4a75c93bf51b911"
+    ],
+    "Prim.Native.Nat.\u25cc%\u25cc": [
+      "b80823b740d13d596f1fdb376e64f9301022c8b9d4d5006922bb014953acb30b",
+      "f6c75d6300128fad198df4178fe986f870be29e9b654d7513a72cfde1ed8b8eb"
+    ],
+    "Prim.Native.Nat.\u25cc%\u25cc.@unfolding": [
+      "7b98e12b86eb4601d75fb67c31e3892e57c43a04b634b50a47881887dc7da623",
+      "2e81eb7970132bf36d10cc0703f1736ddb37730dd096acee0458ddfb0e343d09"
+    ],
+    "Prim.Native.Nat.mod_helper": [
+      "1d824eba8bb02eb1b7cb1dc5c3286aa64489ef6b5d9766432f6b8da5cb6e9db0",
+      "edb449b100c7ff5778fd130c997673a411af5fe1660a7ba5e66787202719b272"
+    ],
+    "Prim.Native.Nat.@{\u25cc%\u25cc}": [
+      "d3e78e1108bd4ffd5966c1559314857434a41aab001d52f0c38ddc935136594b",
+      "2186497a570347aec47b00165cfc89e4a0c1524eba33de61d4a75c93bf51b911"
+    ],
+    "Prim.Native.Nat.\u25cc/\u25cc": [
+      "e97b3379996ebeb6010f263db81ca4a734ce803af0d705b6b9f7685e78666868",
+      "f6c75d6300128fad198df4178fe986f870be29e9b654d7513a72cfde1ed8b8eb"
+    ],
+    "Prim.Native.Nat.\u25cc/\u25cc.@unfolding": [
+      "7b98e12b86eb4601d75fb67c31e3892e57c43a04b634b50a47881887dc7da623",
+      "b42cadc178f9d9c0f141cecfb691ee4b1e14a8f2b7bed967c2f2238d69b96cd3"
+    ],
+    "Prim.Native.Nat.div_helper": [
+      "1d824eba8bb02eb1b7cb1dc5c3286aa64489ef6b5d9766432f6b8da5cb6e9db0",
+      "08a08f65d0c0722e68f92786bdc7bb6b469f8bd95a5f85e81106c203622e083c"
+    ],
+    "Prim.Native.Nat.@{\u25cc/\u25cc}": [
+      "d3e78e1108bd4ffd5966c1559314857434a41aab001d52f0c38ddc935136594b",
+      "2186497a570347aec47b00165cfc89e4a0c1524eba33de61d4a75c93bf51b911"
+    ],
+    "bridge.has_flag_domain": [
+      "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+      "78358f2af64cda2b0f6d9698c808d17ef8ffc3dd3ee92d64a20ad03758c9d903"
+    ],
+    "Prim.Native.Nat.\u25cc<\u25cc": [
+      "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+      "3418187581b6ef7bbc6747c2d865bed75c047d053cadd4a11c5e22ab0b080904"
+    ],
+    "bridge.through_memory_order_relation": [
+      "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+      "adf5516e09cd3a509fb95122271f5370c9faad1be605a4a08115a652b4ff8b95"
+    ],
+    "bridge.through_memory_order_domain": [
+      "e669b329abd2654b116deff79237f6edf6fead7917c13e2b9c95c1bef5ebd825",
+      "4bee4310495758f184ded1eef7669b16c9cc2db44b22ba2f4022c04f21df4b17"
+    ],
+    "bridge.swap_halves_relation": [
+      "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+      "5b3ee3eeb195babd09def2a14253709913c8ca00e69c6c2c2e2d0f67b74945b7"
+    ],
+    "Prim.Native.Nat.\u25cc*\u25cc": [
+      "d92c286995567ba76f12e54d19aa094e6d4ea81e8ae29aa26d9a4525392a9b18",
+      "f6c75d6300128fad198df4178fe986f870be29e9b654d7513a72cfde1ed8b8eb"
+    ],
+    "Prim.Native.Nat.\u25cc*\u25cc.@unfolding": [
+      "7b98e12b86eb4601d75fb67c31e3892e57c43a04b634b50a47881887dc7da623",
+      "cc2a5911bee5906206012b3f887b4f95ef443d27831fd404032bc402a75bb320"
+    ],
+    "Prim.Native.Nat.\u25cc+\u25cc": [
+      "dbb0e0d7aa294f409a61b40a2c50818c31a8d26511b39810fd9a5378d0f5bb13",
+      "f6c75d6300128fad198df4178fe986f870be29e9b654d7513a72cfde1ed8b8eb"
+    ],
+    "Prim.Native.Nat.\u25cc+\u25cc.@unfolding": [
+      "7b98e12b86eb4601d75fb67c31e3892e57c43a04b634b50a47881887dc7da623",
+      "d7795f2ebea197ad114b1ca7be7d9407b8f29687d841009ea50ab6a38ddc65ff"
+    ],
+    "Prim.Native.Nat.@{\u25cc+\u25cc}": [
+      "d3e78e1108bd4ffd5966c1559314857434a41aab001d52f0c38ddc935136594b",
+      "2186497a570347aec47b00165cfc89e4a0c1524eba33de61d4a75c93bf51b911"
+    ],
+    "Prim.Native.Nat.@{\u25cc*\u25cc}": [
+      "d3e78e1108bd4ffd5966c1559314857434a41aab001d52f0c38ddc935136594b",
+      "2186497a570347aec47b00165cfc89e4a0c1524eba33de61d4a75c93bf51b911"
+    ],
+    "bridge.swap_halves_domain": [
+      "e669b329abd2654b116deff79237f6edf6fead7917c13e2b9c95c1bef5ebd825",
+      "4bee4310495758f184ded1eef7669b16c9cc2db44b22ba2f4022c04f21df4b17"
+    ],
+    "bridge.through_big_endian_relation": [
+      "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+      "adf5516e09cd3a509fb95122271f5370c9faad1be605a4a08115a652b4ff8b95"
+    ],
+    "bridge.through_big_endian_domain": [
+      "e669b329abd2654b116deff79237f6edf6fead7917c13e2b9c95c1bef5ebd825",
+      "4bee4310495758f184ded1eef7669b16c9cc2db44b22ba2f4022c04f21df4b17"
+    ],
+    "bridge.is_at_least_relation": [
+      "abb60cfd51b5727ab1c1ad6c1f40c254caae11b0bd11b4aa50614fc4b24ff0a2",
+      "ae71254e1b5a66545131e42f26d62369853a783bee44441e455cd373f4cbab83"
+    ],
+    "std.Logic.\u25cc\u2194\u25cc": [
+      "335a3a26ad444e087d8d3d9731122383e20ae83ea59ef74850646d8c63b1aca2",
+      "c81bd0f8519c3dcd2a93f337104a3353cd69321ea9a72fa092d2d756ff2d49a5"
+    ],
+    "bridge.is_at_least_domain": [
+      "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+      "b4e2505efdf6b00a5e862d5942e9f51bf31c478c11ef7d687e7d259178870bfc"
+    ],
+    "bridge.is_at_most_relation": [
+      "abb60cfd51b5727ab1c1ad6c1f40c254caae11b0bd11b4aa50614fc4b24ff0a2",
+      "5a4234ac44f771008cddd8a28022b0ec024b0460bcf14216061b46fd52dcdf1b"
+    ],
+    "bridge.is_at_most_domain": [
+      "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+      "b4e2505efdf6b00a5e862d5942e9f51bf31c478c11ef7d687e7d259178870bfc"
+    ],
+    "bridge.checks_relation": [
+      "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+      "a12f6d4fa2bdbce022aaf14c760148ac97c2f8ddf539ca2d60943ae8859b28e5"
+    ],
+    "bridge.checks_domain": [
+      "e669b329abd2654b116deff79237f6edf6fead7917c13e2b9c95c1bef5ebd825",
+      "aae210e39d16dec1583f6e0748d5b945c3426aac4894060917caac19bba77363"
+    ]
+  },
+  "header_content_hashes": {
+    "Bindings.checks": [
+      "248fe540fa2b2d6b8dc28627db253dbc02fcd9a743d160451d11c86ee7b48458",
+      "5de0e2780a11db05a2bc697cdf9ebf48c9737dff9525e961ef07cbe0340c7430"
+    ],
+    "Bindings.is_at_most": [
+      "248fe540fa2b2d6b8dc28627db253dbc02fcd9a743d160451d11c86ee7b48458",
+      "cf6507de42c70aff67a551ad817fb2ce5aa1b9c593877951946465f8b11c9280"
+    ],
+    "Bindings.is_at_least": [
+      "248fe540fa2b2d6b8dc28627db253dbc02fcd9a743d160451d11c86ee7b48458",
+      "19edf1ff84355522422a22008ef22ac57b683d40afe4b28ae708dea0d5b0401a"
+    ],
+    "Bindings.through_big_endian": [
+      "248fe540fa2b2d6b8dc28627db253dbc02fcd9a743d160451d11c86ee7b48458",
+      "0461de40af00fb9873720ddc995e7a495e1590e76f1b66c69d990d17793599aa"
+    ],
+    "Bindings.swap_halves": [
+      "248fe540fa2b2d6b8dc28627db253dbc02fcd9a743d160451d11c86ee7b48458",
+      "b1ac09e270eb76912ed5f2cbff7a3a8bce96da37e694878643881f349caed097"
+    ],
+    "Bindings.through_memory_order": [
+      "248fe540fa2b2d6b8dc28627db253dbc02fcd9a743d160451d11c86ee7b48458",
+      "797802bb1f5e8ed039facb7a08009b39c2f27c04e12d1a5e85069503e2726255"
+    ],
+    "Bindings.has_flag": [
+      "248fe540fa2b2d6b8dc28627db253dbc02fcd9a743d160451d11c86ee7b48458",
+      "7673062d4a4e3a2701c55357de4f151947a14f17fcf27a7b8e35a4a945871b45"
+    ],
+    "Bindings.word_above": [
+      "248fe540fa2b2d6b8dc28627db253dbc02fcd9a743d160451d11c86ee7b48458",
+      "272070584c9d174c731362897fc23766063853adacfc84c339ea83e67b5aaf37"
+    ],
+    "Bindings.half_way": [
+      "248fe540fa2b2d6b8dc28627db253dbc02fcd9a743d160451d11c86ee7b48458",
+      "44ae2c3c56a1b4407a3b39f6c2efde98ec3031c7b3ad48069ffe6ecd1b5f20be"
+    ],
+    "Bindings.lower_row": [
+      "248fe540fa2b2d6b8dc28627db253dbc02fcd9a743d160451d11c86ee7b48458",
+      "946bfc4d100215147ea5a2dfdf78fb098bf151ae8d4d8b0e0f5410bd5eed3276"
+    ],
+    "Bindings.alike": [
+      "248fe540fa2b2d6b8dc28627db253dbc02fcd9a743d160451d11c86ee7b48458",
+      "ee08117a2009db9bd2332c8b601ad3133c3e6cd7c74692d5f5ccfda374855286"
+    ],
+    "Bindings.only_if": [
+      "248fe540fa2b2d6b8dc28627db253dbc02fcd9a743d160451d11c86ee7b48458",
+      "b4f8daeccdee39b68599732151db45293a81466f23eaa8dffece18d98b49de33"
+    ],
+    "Bindings.alone": [
+      "248fe540fa2b2d6b8dc28627db253dbc02fcd9a743d160451d11c86ee7b48458",
+      "84a8fd45bfdbdec8f5512b50697b1f08b9e5d0e5e6ceff0420b8ddf1568dec0e"
+    ],
+    "Bindings.latter": [
+      "248fe540fa2b2d6b8dc28627db253dbc02fcd9a743d160451d11c86ee7b48458",
+      "4cded5ec0c43b4d60ff9197758d8455f5a5f95fbd57151e3afdbf497db86f922"
+    ]
+  },
+  "machine_composition": {
+    "rv32im": {
+      "source_archive_sha256": "02e557b00fc153263b93c9d96785116cc6d2fd11ab034c4e3184fb0a7c0a8d79",
+      "composed_sha256": "58e6f7e85e2efda5b8cec8b6d6753a0ec73e34b764248025c5ac642db2c4ae80",
+      "theorems": {
+        "Campaign6_rv32im.checks": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32im.is_at_most": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32im.is_at_least": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32im.through_big_endian": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32im.swap_halves": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32im.through_memory_order": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32im.has_flag": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32im.word_above": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32im.half_way": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32im.lower_row": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32im.alike": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32im.only_if": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32im.alone": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32im.latter": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ]
+      }
+    },
+    "rv32imc": {
+      "source_archive_sha256": "8c73028afaa977a804fd48890ba7ea84c142c8c10fa19c685e7d6a52bef315fc",
+      "composed_sha256": "612be128b6a6fec3b282ea3b490c67990854f43a729a4423ce01175e80711885",
+      "theorems": {
+        "Campaign6_rv32imc.checks": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32imc.is_at_most": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32imc.is_at_least": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32imc.through_big_endian": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32imc.swap_halves": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32imc.through_memory_order": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32imc.has_flag": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32imc.word_above": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32imc.half_way": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32imc.lower_row": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32imc.alike": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32imc.only_if": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32imc.alone": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "Campaign6_rv32imc.latter": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ]
+      }
+    }
+  },
+  "negative_controls": {
+    "changed_header": "1338209a8a96d8324f866233597eb9544ca4d96156fea0b46acbcf052e869728",
+    "changed_export": "fa88522364e8b4f73be3642e2853e222a0a0d5c28a978e99c8889efe37e19c06",
+    "reason": "kernel/export hash mismatch: bridge.checks_domain"
+  },
+  "declarations": [
+    {
+      "name": "bridge.checks_domain",
+      "digests": [
+        "e669b329abd2654b116deff79237f6edf6fead7917c13e2b9c95c1bef5ebd825",
+        "aae210e39d16dec1583f6e0748d5b945c3426aac4894060917caac19bba77363"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_checks_5f_domain",
+      "type": "(\u2200 (x0 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "Prim.Native.Nat.\u25cc<\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.checks_relation",
+      "digests": [
+        "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+        "a12f6d4fa2bdbce022aaf14c760148ac97c2f8ddf539ca2d60943ae8859b28e5"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_checks_5f_relation",
+      "type": "(\u2200 (x0 : Nat) (x1 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "Prim.Native.Nat.\u25cc*\u25cc",
+        "Prim.Native.Nat.\u25cc+\u25cc",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.is_at_most_domain",
+      "digests": [
+        "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+        "b4e2505efdf6b00a5e862d5942e9f51bf31c478c11ef7d687e7d259178870bfc"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_is_5f_at_5f_most_5f_domain",
+      "type": "(\u2200 (x0 : Nat) (x1 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "std.Bool.Bool",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.is_at_most_relation",
+      "digests": [
+        "abb60cfd51b5727ab1c1ad6c1f40c254caae11b0bd11b4aa50614fc4b24ff0a2",
+        "5a4234ac44f771008cddd8a28022b0ec024b0460bcf14216061b46fd52dcdf1b"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_is_5f_at_5f_most_5f_relation",
+      "type": "(\u2200 (x0 : Bool) (x1 : Nat) (x2 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "Prim.Native.Nat.\u25cc\u2264\u25cc",
+        "std.Bool.Bool",
+        "std.Logic.\u25cc\u2194\u25cc",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.is_at_least_domain",
+      "digests": [
+        "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+        "b4e2505efdf6b00a5e862d5942e9f51bf31c478c11ef7d687e7d259178870bfc"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_is_5f_at_5f_least_5f_domain",
+      "type": "(\u2200 (x0 : Nat) (x1 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "std.Bool.Bool",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.is_at_least_relation",
+      "digests": [
+        "abb60cfd51b5727ab1c1ad6c1f40c254caae11b0bd11b4aa50614fc4b24ff0a2",
+        "ae71254e1b5a66545131e42f26d62369853a783bee44441e455cd373f4cbab83"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_is_5f_at_5f_least_5f_relation",
+      "type": "(\u2200 (x0 : Bool) (x1 : Nat) (x2 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "Prim.Native.Nat.\u25cc\u2264\u25cc",
+        "std.Bool.Bool",
+        "std.Logic.\u25cc\u2194\u25cc",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.through_big_endian_domain",
+      "digests": [
+        "e669b329abd2654b116deff79237f6edf6fead7917c13e2b9c95c1bef5ebd825",
+        "4bee4310495758f184ded1eef7669b16c9cc2db44b22ba2f4022c04f21df4b17"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_through_5f_big_5f_endian_5f_domain",
+      "type": "(\u2200 (x0 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "std.Bool.Bool",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.through_big_endian_relation",
+      "digests": [
+        "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+        "adf5516e09cd3a509fb95122271f5370c9faad1be605a4a08115a652b4ff8b95"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_through_5f_big_5f_endian_5f_relation",
+      "type": "(\u2200 (x0 : Nat) (x1 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.swap_halves_domain",
+      "digests": [
+        "e669b329abd2654b116deff79237f6edf6fead7917c13e2b9c95c1bef5ebd825",
+        "4bee4310495758f184ded1eef7669b16c9cc2db44b22ba2f4022c04f21df4b17"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_swap_5f_halves_5f_domain",
+      "type": "(\u2200 (x0 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "std.Bool.Bool",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.swap_halves_relation",
+      "digests": [
+        "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+        "5b3ee3eeb195babd09def2a14253709913c8ca00e69c6c2c2e2d0f67b74945b7"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_swap_5f_halves_5f_relation",
+      "type": "(\u2200 (x0 : Nat) (x1 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "Prim.Native.Nat.\u25cc%\u25cc",
+        "Prim.Native.Nat.\u25cc*\u25cc",
+        "Prim.Native.Nat.\u25cc+\u25cc",
+        "Prim.Native.Nat.\u25cc/\u25cc",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.through_memory_order_domain",
+      "digests": [
+        "e669b329abd2654b116deff79237f6edf6fead7917c13e2b9c95c1bef5ebd825",
+        "4bee4310495758f184ded1eef7669b16c9cc2db44b22ba2f4022c04f21df4b17"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_through_5f_memory_5f_order_5f_domain",
+      "type": "(\u2200 (x0 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "std.Bool.Bool",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.through_memory_order_relation",
+      "digests": [
+        "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+        "adf5516e09cd3a509fb95122271f5370c9faad1be605a4a08115a652b4ff8b95"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_through_5f_memory_5f_order_5f_relation",
+      "type": "(\u2200 (x0 : Nat) (x1 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.has_flag_domain",
+      "digests": [
+        "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+        "78358f2af64cda2b0f6d9698c808d17ef8ffc3dd3ee92d64a20ad03758c9d903"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_has_5f_flag_5f_domain",
+      "type": "(\u2200 (x0 : Nat) (x1 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "Prim.Native.Nat.\u25cc<\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.has_flag_relation",
+      "digests": [
+        "abb60cfd51b5727ab1c1ad6c1f40c254caae11b0bd11b4aa50614fc4b24ff0a2",
+        "b65c8ad64cbcfd460549ab36e8fd872c951e85b8925b1d0deb906cdc030d263c"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_has_5f_flag_5f_relation",
+      "type": "(\u2200 (x0 : Bool) (x1 : Nat) (x2 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "Prim.Native.Nat.\u25cc%\u25cc",
+        "Prim.Native.Nat.\u25cc/\u25cc",
+        "native.Bool.eqb",
+        "std.Bool.Bool",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.word_above_domain",
+      "digests": [
+        "e669b329abd2654b116deff79237f6edf6fead7917c13e2b9c95c1bef5ebd825",
+        "4bee4310495758f184ded1eef7669b16c9cc2db44b22ba2f4022c04f21df4b17"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_word_5f_above_5f_domain",
+      "type": "(\u2200 (x0 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "std.Bool.Bool",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.word_above_relation",
+      "digests": [
+        "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+        "5b4fb4da2f342fe19c5d427d15dd4d849a9e011c29a1cce9f2bfdf0d77de33ab"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_word_5f_above_5f_relation",
+      "type": "(\u2200 (x0 : Nat) (x1 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "Prim.Native.Nat.\u25cc-\u25cc",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.half_way_domain",
+      "digests": [
+        "ffd8407f234bd239bbd226222db094f29911122b35d722085dde4b8b61f92367",
+        "4bee4310495758f184ded1eef7669b16c9cc2db44b22ba2f4022c04f21df4b17"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_half_5f_way_5f_domain",
+      "type": "(\u2200 (x0 : Bool), Prop)",
+      "set_level_interpretations": [
+        "std.Bool.Bool",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.half_way_relation",
+      "digests": [
+        "e3cee3e98363fb3dd4c544653b90d58766a209172d4b6c900fa6eb72d8a19b37",
+        "af5a85b5dd3c396c1c0b47a67f0146e7de48b7094abc370c10ffd9b8955ea2fc"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_half_5f_way_5f_relation",
+      "type": "(\u2200 (x0 : Nat) (x1 : Bool), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "Prim.Native.Nat.\u25cc\u2264\u25cc",
+        "std.Bool.Bool",
+        "std.Bool.cond",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.lower_row_domain",
+      "digests": [
+        "e3cee3e98363fb3dd4c544653b90d58766a209172d4b6c900fa6eb72d8a19b37",
+        "b4e2505efdf6b00a5e862d5942e9f51bf31c478c11ef7d687e7d259178870bfc"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_lower_5f_row_5f_domain",
+      "type": "(\u2200 (x0 : Nat) (x1 : Bool), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "std.Bool.Bool",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.lower_row_relation",
+      "digests": [
+        "1bf85aca6359f2619a7ccefb863866800c045a6cce8405c7f7fbaa401c400381",
+        "578c82ab6ac46d9992413d95b70b88a4484c46df32a8e8b90d2144b763f8d558"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_lower_5f_row_5f_relation",
+      "type": "(\u2200 (x0 : Nat) (x1 : Nat) (x2 : Bool), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "Prim.Native.Nat.\u25cc\u2264\u25cc",
+        "std.Bool.Bool"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.alike_domain",
+      "digests": [
+        "8284a4af97e45d6c76ac91a3c78e04c453e58e25b6425eb58e65a27028478ace",
+        "b4e2505efdf6b00a5e862d5942e9f51bf31c478c11ef7d687e7d259178870bfc"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_alike_5f_domain",
+      "type": "(\u2200 (x0 : Bool) (x1 : Bool), Prop)",
+      "set_level_interpretations": [
+        "std.Bool.Bool",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.alike_relation",
+      "digests": [
+        "6ce881e3e0c38b5f592dc94417dcff9b774aa3f140cf9b46cbd8c5e8e6e8108b",
+        "36cb201ee179613ce49670b73b19477d1416d3627520c6f7c7c1e97d3d4bea20"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_alike_5f_relation",
+      "type": "(\u2200 (x0 : Bool) (x1 : Bool) (x2 : Bool), Prop)",
+      "set_level_interpretations": [
+        "std.Bool.Bool",
+        "std.Bool.cond",
+        "std.Bool.not",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.only_if_domain",
+      "digests": [
+        "51d71a2802a5398b42297656e6920d828d06090e4b95cbe0c947e0c3e5974406",
+        "b4e2505efdf6b00a5e862d5942e9f51bf31c478c11ef7d687e7d259178870bfc"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_only_5f_if_5f_domain",
+      "type": "(\u2200 (x0 : Bool) (x1 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "std.Bool.Bool",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.only_if_relation",
+      "digests": [
+        "7732db089f8a58c0c7cd3a0e9ce243fa9988d9cb005f545d01bc195b61f62a98",
+        "255a101f7a66e0a7ddad2f5e79abbc71761f498468b4a56be2f5e64a1f8326b9"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_only_5f_if_5f_relation",
+      "type": "(\u2200 (x0 : Nat) (x1 : Bool) (x2 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "Prim.Native.Nat.\u25cc\u2264\u25cc",
+        "std.Bool.Bool"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.alone_domain",
+      "digests": [
+        "ffd8407f234bd239bbd226222db094f29911122b35d722085dde4b8b61f92367",
+        "4bee4310495758f184ded1eef7669b16c9cc2db44b22ba2f4022c04f21df4b17"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_alone_5f_domain",
+      "type": "(\u2200 (x0 : Bool), Prop)",
+      "set_level_interpretations": [
+        "std.Bool.Bool",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.alone_relation",
+      "digests": [
+        "8284a4af97e45d6c76ac91a3c78e04c453e58e25b6425eb58e65a27028478ace",
+        "fe5e62c7293280042dd3c1b031e93d8f4f1a485bdfcc70616ed2d86231acc3ee"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_alone_5f_relation",
+      "type": "(\u2200 (x0 : Bool) (x1 : Bool), Prop)",
+      "set_level_interpretations": [
+        "std.Bool.Bool",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.latter_domain",
+      "digests": [
+        "8284a4af97e45d6c76ac91a3c78e04c453e58e25b6425eb58e65a27028478ace",
+        "8f23a8fd43d7f7d45c8334af6689323fd7f5d22672b7996c13a9bf4b7021afe0"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_latter_5f_domain",
+      "type": "(\u2200 (x0 : Bool) (x1 : Bool), Prop)",
+      "set_level_interpretations": [
+        "std.Bool.Bool",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.latter_relation",
+      "digests": [
+        "6ce881e3e0c38b5f592dc94417dcff9b774aa3f140cf9b46cbd8c5e8e6e8108b",
+        "ea80dd25d5c866b7bb1aa95db676d53f0dcf0be6bf478bea4ada4ea9ba517233"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_latter_5f_relation",
+      "type": "(\u2200 (x0 : Bool) (x1 : Bool) (x2 : Bool), Prop)",
+      "set_level_interpretations": [
+        "std.Bool.Bool",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    }
+  ],
+  "equivalences": {
+    "Bridge.checks_domain_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.checks_relation_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.is_at_most_domain_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.is_at_most_relation_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.is_at_least_domain_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.is_at_least_relation_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.through_big_endian_domain_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.through_big_endian_relation_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.swap_halves_domain_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.swap_halves_relation_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.through_memory_order_domain_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.through_memory_order_relation_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.has_flag_domain_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.has_flag_relation_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.word_above_domain_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.word_above_relation_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.half_way_domain_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.half_way_relation_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.lower_row_domain_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.lower_row_relation_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.alike_domain_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.alike_relation_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.only_if_domain_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.only_if_relation_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.alone_domain_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.alone_relation_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.latter_domain_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.latter_relation_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "lean_sha256": "329b49285c008b477dc4393b3e16a5e1d30f09315c08490d2a2c3573617bb429"
+}

@@ -19,6 +19,7 @@ from antt2lean.translate import translate
 
 R2R_PIN = "b0ce58ab1b5b4e2052d4dbe0e8a188b8e6a84b5c"
 RATTLE_PIN = "3237c1496bb7566637d2bacf51c67d8c984d4e56"
+RV2LEAN_PIN = "23284259889952d916acdc9c5d4d93e00f4145b0"
 KERNEL_INTERNAL = {"Prim.Fiber", "Prim.IsContr", "Prim.Equiv", "hcom:V",
                    "coe:V/along", "coe:V/across", "hcom:composite"}
 
@@ -191,15 +192,19 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--rattle2rust", type=Path, required=True)
     p.add_argument("--upstream", type=Path, required=True)
+    p.add_argument("--rv2lean", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--lean", default="lean")
     a = p.parse_args()
-    r2r, upstream, out = map(Path.resolve, (a.rattle2rust, a.upstream, a.out))
-    for repo, pin in ((r2r, R2R_PIN), (upstream, RATTLE_PIN)):
+    r2r, upstream, rv2lean, out = map(Path.resolve, (a.rattle2rust, a.upstream, a.rv2lean, a.out))
+    for repo, pin in ((r2r, R2R_PIN), (upstream, RATTLE_PIN), (rv2lean, RV2LEAN_PIN)):
         head = run(["git", "rev-parse", "HEAD"], cwd=repo)
         require(head.returncode == 0 and head.stdout.strip() == pin, f"pin mismatch: {repo}")
         status = run(["git", "status", "--porcelain", "--untracked-files=normal"], cwd=repo)
         require(status.returncode == 0 and not status.stdout.strip(), f"checkout modifications: {repo}")
+    lean_lib = rv2lean / ".lake/build/lib/lean"
+    require((lean_lib / "RV2Lean/Rules.olean").is_file(), "build pinned RV2Lean.Rules first")
+    os.environ["LEAN_PATH"] = str(lean_lib)
     os.environ["RATTLE_DIR"] = str(upstream)
     sys.path.insert(0, str(r2r))
     from frontends.rattle import compiler
@@ -237,6 +242,10 @@ def main():
     hashes = kernel_hashes(log)
     # Bind each generated header as well as every scalar projection in the log.
     require(all("Bindings." + b.name in hashes for b, _ in items), "missing actual header identity")
+    archive_audit = r2r / "evidence/contracts/elaboration.audit"
+    archived = kernel_hashes(archive_audit.read_text())
+    require(all(archived.get("Bindings." + b.name) == hashes["Bindings." + b.name]
+                for b, _ in items), "original archived compiler-header identity mismatch")
     exported = export_scalars(source, out / "accepted", upstream)
     matched = bind_export(exported, names, hashes)
     lean = lean_comparison(items, exported, names, out / "accepted", a.lean)
@@ -267,13 +276,15 @@ def main():
 
     from compose import compose
     machine = compose(items, r2r, out, a.lean)
-    report = {"rattle2rust": R2R_PIN, "rattle": RATTLE_PIN,
+    report = {"rattle2rust": R2R_PIN, "rattle": RATTLE_PIN, "rv2lean": RV2LEAN_PIN,
               "prelude": prelude(), "functions": {b.name: m for b, m in items},
               "header_theorems": theorems, "kernels": ["new", "proved"],
               "header_axioms": [], "headers_sha256": digest(work / "headers.tsv"),
               "compiler_driver_sha256": digest(work / "driver.rs"),
               "host_proofs_sha256": digest(work / "Elaborated.antt"),
               "kernel_audit_sha256": digest(work / "kernel-audit.log"),
+              "archived_header_audit_sha256": digest(archive_audit),
+              "archived_header_hashes_match": True,
               "export_sha256": exported.digest, "scalar_content_hashes": matched,
               "header_content_hashes": {"Bindings." + b.name: hashes["Bindings." + b.name]
                                         for b, _ in items},

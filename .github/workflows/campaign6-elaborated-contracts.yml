@@ -57,8 +57,8 @@ jobs:
           (cd rv2lean && lake build RV2Lean.Rules)
           lean --version
           python3 -m unittest discover -s campaign6/elaborated-contracts -p 'test_*.py'
-          LEAN_PATH="$PWD/rv2lean/.lake/build/lib/lean" python3 campaign6/elaborated-contracts/replay.py \
-            --rattle2rust rattle2rust --upstream upstream --out build/elaborated-contracts
+          python3 campaign6/elaborated-contracts/replay.py \
+            --rattle2rust rattle2rust --upstream upstream --rv2lean rv2lean --out build/elaborated-contracts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
