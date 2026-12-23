@@ -74,3 +74,15 @@ AnTT native extensions, the pinned export reader/serializer, primitive
 interpretations, header input reconstruction and exact metadata binding remain
 part of the evidence/trust boundary. The linked machine code is certified in
 the separate MIR/ELF integration stage. No physical hardware is used.
+
+## Local result (2026-12-23)
+
+The fresh replay passed six dual-kernel compiler-header statements, seven
+exact hash-bound scalar dependency items, two Lean predicate equivalences,
+four original-clause laws and both semantic negative controls. The direct
+`pre_iff` and `post_iff` theorems are axiom-free; `post_characterizes` and
+`clamp_spec` use only the standard Lean axioms. See the [local audit](evidence/local-audit.txt),
+[exact replay report](evidence/local-replay.json), [original AnTT projection proofs](evidence/Elaborated.antt)
+and [generated Lean module](evidence/HeaderContracts.lean). These are local
+replay artifacts for review, not substitutes for the fresh CI or integrated
+source/MIR/ELF replay.

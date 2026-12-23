@@ -1,0 +1,1 @@
+clamp	total	x,limit	nat,nat	nat	0 < limit	(result ≤ limit) × (((result ≡ x) ↔ (x ≤ limit)) × ((result ≡ limit) ↔ (limit ≤ x)))

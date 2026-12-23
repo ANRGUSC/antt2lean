@@ -1,0 +1,161 @@
+{
+  "source_sha256": "92ee72bfcb6f537005da025cbf5459c2b73e7549d8a28afc2f775a1572c2cc49",
+  "selected_header_sha256": "99876420aab6fa07635da601979f4d7baae29b8aba2c3b4c762e08d4bc29e953",
+  "function": "rattle_preview::clamp",
+  "expected_mir_function_id": "723838bb93a7f5b5",
+  "expected_mir_sha256": "cac7a2c0fa96f4a4d094069ed2ba8cfa80e3e508b6fdc7a2868882d967918002",
+  "rattle": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+  "rattle2rust_helper": "b0ce58ab1b5b4e2052d4dbe0e8a188b8e6a84b5c",
+  "prelude": {
+    "path": "logic/generated/src/Prelude.antt",
+    "sha256": "b5574ff2f9763f30b3452891f6f4d6d7517bc57987278c0c6162afc9fdb6fa62",
+    "imports": {
+      "Prim.Native.Nat": [
+        "\u2115",
+        "\u25cc%\u25cc",
+        "\u25cc*\u25cc",
+        "\u25cc+\u25cc",
+        "\u25cc-\u25cc",
+        "\u25cc/\u25cc",
+        "\u25cc<\u25cc",
+        "\u25cc\u2264\u25cc"
+      ],
+      "std.Bool": [
+        "Bool",
+        "cond",
+        "false",
+        "not",
+        "true"
+      ],
+      "native.Bool": [
+        "eqb"
+      ],
+      "std.Path": [
+        "\u25cc\u2261\u25cc"
+      ],
+      "std.Logic": [
+        "\u25cc\u2194\u25cc"
+      ]
+    }
+  },
+  "header": {
+    "name": "Bindings.clamp",
+    "content_hashes": [
+      "248fe540fa2b2d6b8dc28627db253dbc02fcd9a743d160451d11c86ee7b48458",
+      "fa7939325ccabb2ad8bb4697a93e15382cba4500383f4e5c78fd491dae0a5d56"
+    ],
+    "proofs": [
+      "Results.clamp_domain_header",
+      "Results.clamp_relation_header",
+      "Results.clamp_domain_packed",
+      "Results.clamp_relation_packed",
+      "Results.clamp_signature",
+      "Results.clamp_effects"
+    ],
+    "axioms": [],
+    "kernels": [
+      "new",
+      "proved"
+    ]
+  },
+  "compiler_driver_sha256": "c45c5495fda5df32a054bb2c1e46d2bc20a181ad1cc428dc1425efc06ef35226",
+  "header_input_sha256": "21efb232103444562b9d805d7905f3704cf0e237d6b850fec2c9cdf0e61966dd",
+  "header_proofs_sha256": "0526f10cee0b57bd45be4aa280b8c9f0021977c5effe50e8a128751744ecc89e",
+  "kernel_audit_sha256": "2860aef6ef9b5cf497b9e0ed6799b2b990e8b4983fbe80485ea07daa2c17a1ad",
+  "export_sha256": "c7760e7f312b3a31cde2c67a2ab18cc94292d90091513f49d84479bb6f7711c7",
+  "scalar_content_hashes": {
+    "bridge.clamp_relation": [
+      "5b08db68d9c704b369a77adf4b06a851810320585b2b59399716c8235ab1eb02",
+      "f7882ea125c389258a9011cb7e25d8712ebbec7a60ea08f1f8503d90c04c1d0b"
+    ],
+    "Prim.Native.Nat.\u25cc\u2264\u25cc": [
+      "22d14884522c7babf0b290a6173e6841ce0084a88fb88d8e734b851e0b38d707"
+    ],
+    "Prim.Native.Nat.\u2115": [
+      "3d6b536efdf4e889b38bf2f337b1f098efb78ef4567b7ef98a91aaba058f174e"
+    ],
+    "std.Logic.\u25cc\u2194\u25cc": [
+      "335a3a26ad444e087d8d3d9731122383e20ae83ea59ef74850646d8c63b1aca2",
+      "c81bd0f8519c3dcd2a93f337104a3353cd69321ea9a72fa092d2d756ff2d49a5"
+    ],
+    "std.Path.\u25cc\u2261\u25cc": [
+      "bff6d27617f982b73b7d2f48375e18977d623f88249428b514c0e6f0675920db",
+      "224c9cfd24db926b8dd0c36dcddb8b0351fde308e1536ddfa8d3f3ca655b3344"
+    ],
+    "bridge.clamp_domain": [
+      "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+      "78358f2af64cda2b0f6d9698c808d17ef8ffc3dd3ee92d64a20ad03758c9d903"
+    ],
+    "Prim.Native.Nat.\u25cc<\u25cc": [
+      "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+      "3418187581b6ef7bbc6747c2d865bed75c047d053cadd4a11c5e22ab0b080904"
+    ]
+  },
+  "header_module_sha256": "c3ecf2426d1937018ade77eb720f5309ff017c5385c5545c9f05413107588ec2",
+  "negative_controls": {
+    "header_log_sha256": "8fb182eca5f963131aaf1aa82a3ef3336eb59b9b20a8f7ea05a43a4e50a7d5a5",
+    "changed_export_sha256": "82ad1ec25799fa07fbac89a3727b7eaead84cb957d54bbb588b6cd7df9eca10b",
+    "identity_rejection": "kernel/export hash mismatch: bridge.clamp_relation"
+  },
+  "original_clause_laws": {
+    "CompilerElaborated.pre_iff": [],
+    "CompilerElaborated.post_iff": [],
+    "CompilerElaborated.post_characterizes": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CompilerElaborated.clamp_spec": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "declarations": [
+    {
+      "name": "bridge.clamp_domain",
+      "digests": [
+        "efec5206915c2f94659917220cc86694fbf0b717343e8175470e7a2480dff821",
+        "78358f2af64cda2b0f6d9698c808d17ef8ffc3dd3ee92d64a20ad03758c9d903"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_clamp_5f_domain",
+      "type": "(\u2200 (x0 : Nat) (x1 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "Prim.Native.Nat.\u25cc<\u25cc"
+      ],
+      "axioms": []
+    },
+    {
+      "name": "bridge.clamp_relation",
+      "digests": [
+        "5b08db68d9c704b369a77adf4b06a851810320585b2b59399716c8235ab1eb02",
+        "f7882ea125c389258a9011cb7e25d8712ebbec7a60ea08f1f8503d90c04c1d0b"
+      ],
+      "status": "definition",
+      "lean": "dbridge_2e_clamp_5f_relation",
+      "type": "(\u2200 (x0 : Nat) (x1 : Nat) (x2 : Nat), Prop)",
+      "set_level_interpretations": [
+        "Prim.Native.Nat.\u2115",
+        "Prim.Native.Nat.\u25cc\u2264\u25cc",
+        "std.Logic.\u25cc\u2194\u25cc",
+        "std.Path.\u25cc\u2261\u25cc"
+      ],
+      "axioms": []
+    }
+  ],
+  "equivalences": {
+    "Bridge.clamp_domain_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Bridge.clamp_relation_agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "lean_sha256": "8ce21befa7a04b353f0fca3067aac98952f6121ff142e9d933dd01db731dd9b9"
+}
