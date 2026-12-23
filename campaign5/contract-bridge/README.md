@@ -47,3 +47,22 @@ across unbounded formula depth and arbitrary atom valuation functions, not a
 claim about the coverage of the full AnTT language.
 
 Cross-repository campaign tracker: ANRGUSC/rattle2rust#6.
+
+## Cross-repository linked-image consumer
+
+The second CI job pins Rattle2Rust at
+`3e0faf1930da2b0e3fcac2c6fad59b8b5b0ee66a`, downloads only the accepted
+source replay from the first job in the same workflow, and checks the generated
+proof together with the machine validator under Lean 4.37.1. It compiles the
+canonical `equal_sub` Rattle program through the pinned Rattle2Rust translator,
+passes 64 QEMU cases on its admissible diagonal and checks the full installed
+ELF bytes with `validateElf`. The universal theorem `actual_equal_sub_contract`
+concludes that on every equal pair of 32-bit inputs the modeled linked image
+returns zero. It uses the original-source Boolean clause evaluator and
+the source conjunction witness, the specific source-domain/result atom
+interpretation, the Rattle2Rust source contract theorem, and the separately
+proved machine validator. The fixed original Rattle header text is checked
+with `actual_source_recognized`. The mapping of those exact header clauses
+to the selected equality atoms is explicit, not a proof about arbitrary
+Rattle header elaboration. The AnTT source here is the new clause language,
+not a purported whole-crate exported proof-bearing Rattle MIR.

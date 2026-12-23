@@ -54,3 +54,40 @@ jobs:
         with:
           name: campaign5-contract-bridge
           path: build/contract-bridge
+  cross-elf:
+    needs: contract-bridge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ANRGUSC/rattle2rust
+          ref: 3e0faf1930da2b0e3fcac2c6fad59b8b5b0ee66a
+          path: rattle2rust
+      - uses: actions/download-artifact@v4
+        with:
+          name: campaign5-contract-bridge
+          path: bridge-evidence
+      - name: Install common Lean, Rust and QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-19 qemu-user
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.37.1
+          rustup toolchain install 1.90.0 --profile minimal
+          rustup target add --toolchain 1.90.0 riscv32im-unknown-none-elf
+          python3 -m venv .cross-venv
+          .cross-venv/bin/python -m pip install ./rattle2rust
+      - name: Compose original AnTT clauses with actual compiled RV32 ELF
+        env:
+          ELAN_TOOLCHAIN: leanprover/lean4:v4.37.1
+        run: |
+          .cross-venv/bin/python campaign5/contract-bridge/cross_replay.py \
+            --rattle2rust rattle2rust --bridge-evidence bridge-evidence --out build/cross-elf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: campaign5-cross-elf
+          path: build/cross-elf
