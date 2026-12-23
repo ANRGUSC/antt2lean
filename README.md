@@ -315,3 +315,7 @@ interpreter rejects unsupported products. The replay still uses named
 interpretations such as natural-number comparison. The count covers
 this module's 15 requested cases. It excludes the dependency inventory
 and the rest of the compiler.
+
+## License
+
+Original project code is available under the [BSD 3-Clause License](LICENSE). Third-party material retains its own terms.
