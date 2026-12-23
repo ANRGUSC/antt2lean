@@ -10,6 +10,14 @@ and theorems proved in Lean. A Lean proof certifies its emitted statement.
 The interpretation of AnTT in Lean remains a separate proof obligation.
 Unsupported cubical constructions must stay visible in coverage reports.
 
+## Compositional contract verification (Campaign 5)
+
+The [contract bridge](campaign5/contract-bridge/README.md) checks a dependency-closed original AnTT clause evaluator and its proof witness with both pinned AnTT kernels, then replays nine original declarations and 12 computation laws in Lean without replacement proofs. A reusable reflection theorem covers arbitrary finite propositional formulas under explicitly established atom correspondence. A changed connective is independently rejected.
+
+A [pinned Rattle2Rust integration](https://github.com/ANRGUSC/rattle2rust/tree/main/contracts/campaign5) combines this reflection with the independently proved ELF validator. For an actual compiled `equal_sub` program, `actual_equal_sub_contract` proves that every equal pair of 32-bit arguments returns zero in the restricted machine model. QEMU independently checks 64 admissible inputs. [Both CI jobs and artifacts](https://github.com/ANRGUSC/antt2lean/actions/runs/51309420922) passed after merge.
+
+The source is a new standalone AnTT clause language; the fixed Rattle header uses an explicit equality-atom interpretation. Whole-crate elaboration, a general Rattle MIR semantics, and general AnTT interpretation are not yet established.
+
 ## First proof
 
 From the checkout, use Python 3.11 or newer and Lean 4.19.0. With these
