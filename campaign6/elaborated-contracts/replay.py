@@ -198,8 +198,8 @@ def main():
     for repo, pin in ((r2r, R2R_PIN), (upstream, RATTLE_PIN)):
         head = run(["git", "rev-parse", "HEAD"], cwd=repo)
         require(head.returncode == 0 and head.stdout.strip() == pin, f"pin mismatch: {repo}")
-        status = run(["git", "diff", "--quiet", "HEAD", "--"], cwd=repo)
-        require(status.returncode == 0, f"tracked modifications: {repo}")
+        status = run(["git", "status", "--porcelain", "--untracked-files=normal"], cwd=repo)
+        require(status.returncode == 0 and not status.stdout.strip(), f"checkout modifications: {repo}")
     os.environ["RATTLE_DIR"] = str(upstream)
     sys.path.insert(0, str(r2r))
     from frontends.rattle import compiler
@@ -265,6 +265,8 @@ def main():
     else:
         raise ValueError("changed scalar export was accepted")
 
+    from compose import compose
+    machine = compose(items, r2r, out, a.lean)
     report = {"rattle2rust": R2R_PIN, "rattle": RATTLE_PIN,
               "prelude": prelude(), "functions": {b.name: m for b, m in items},
               "header_theorems": theorems, "kernels": ["new", "proved"],
@@ -275,11 +277,14 @@ def main():
               "export_sha256": exported.digest, "scalar_content_hashes": matched,
               "header_content_hashes": {"Bindings." + b.name: hashes["Bindings." + b.name]
                                         for b, _ in items},
+              "machine_composition": machine,
               "negative_controls": {"changed_header": digest(work / "changed-header.log"),
                                     "changed_export": bad.digest, "reason": mismatch}, **lean}
     (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     print(f"{len(theorems)} direct compiler-header equivalences, {len(matched)} exact export items, "
-          f"{len(lean['equivalences'])} Lean equivalences, 2 negative controls passed")
+          f"{len(lean['equivalences'])} Lean equivalences, "
+          f"{sum(len(v['theorems']) for v in machine.values())} machine compositions, "
+          "2 negative controls passed")
 
 
 if __name__ == "__main__":

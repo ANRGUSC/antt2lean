@@ -23,7 +23,14 @@ arguments, arithmetic, comparisons, conjunction, equivalence and conditionals.
 4. Translate only these matched scalar definitions through AnTT2Lean. Lean checks
    agreement with the portable evaluator for every typed input and candidate
    output; it does not trust the earlier handwritten equality-atom instantiations.
-5. Run negative controls: an altered compiler header must fail its fixed projection
+5. In the pinned RV2Lean certificates, compose each predicate equivalence
+   with `portableCorrect` for all 14 archived RV32IM and RV32IMC machine-byte
+   images. Boolean arguments retain their ABI validity conditions, results
+   retain their machine bounds. The machine-code theorem quantifies over all
+   admissible inputs and initial states and concludes the translated original
+   scalar relation of the return value. This rechecks archived byte images,
+   not an actual fresh ELF build or hardware execution.
+6. Run negative controls: an altered compiler header must fail its fixed projection
    proof in a new cache; an independently valid altered scalar export must fail
    the content-identity gate, not a parser or compilation step.
 
@@ -38,13 +45,14 @@ kernel-authenticated signature.
 
 ## Replay
 
-Check out the exact revisions in the workflow and build AnTT with its pinned
-Rust nightly. Use Lean 4.37.1 (the existing Rattle2Rust proof version), rather than
+Check out the exact revisions in the workflow, build AnTT with its pinned
+Rust nightly, and build `RV2Lean.Rules` from the pinned RV2Lean revision. Use Lean 4.37.1 (the existing Rattle2Rust proof version), rather than
 the AnTT2Lean repository's default Lean 4.19.0 for the standalone bridge.
 
 ```sh
 PYTHONPATH=. python3 -m unittest discover -s campaign6/elaborated-contracts
-PYTHONPATH=. python3 campaign6/elaborated-contracts/replay.py \
+LEAN_PATH="$PWD/rv2lean/.lake/build/lib/lean" PYTHONPATH=. \
+  python3 campaign6/elaborated-contracts/replay.py \
   --upstream upstream --rattle2rust rattle2rust --out build/elaborated-contracts
 ```
 

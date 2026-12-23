@@ -63,5 +63,10 @@ jobs:
         if: always()
         with:
           name: campaign6-elaborated-contracts
-          path: build/elaborated-contracts
+          path: |
+            build/elaborated-contracts
+            !build/elaborated-contracts/host/driver
+            !build/elaborated-contracts/host/*.rlib
+            !build/elaborated-contracts/host/cache/**
+            !build/elaborated-contracts/host/negative-cache/**
           if-no-files-found: warn
