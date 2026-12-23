@@ -1,0 +1,44 @@
+-- A small first-order fragment whose atomic facts are supplied by a caller.
+-- Truth, clauses, and the evaluator are checked as original AnTT definitions.
+data Truth : Type 0 where
+  no : Truth
+  yes : Truth
+
+data Atom : Type 0 where
+  first : Atom
+  next : Atom → Atom
+
+data Clause : Type 0 where
+  always : Clause
+  never : Clause
+  atom : Atom → Clause
+  neg : Clause → Clause
+  both : Clause → Clause → Clause
+  either : Clause → Clause → Clause
+  implies : Clause → Clause → Clause
+
+negTruth : Truth → Truth
+negTruth = λ a. elim Truth {0} (λ _. Truth) yes no a
+
+andTruth : Truth → Truth → Truth
+andTruth = λ a b. elim Truth {0} (λ _. Truth) no b a
+
+orTruth : Truth → Truth → Truth
+orTruth = λ a b. elim Truth {0} (λ _. Truth) b yes a
+
+evalClause : (Atom → Truth) → Clause → Truth
+evalClause = λ env c. elim Clause {0} (λ _. Truth)
+  yes no env
+  (λ p ph. negTruth ph)
+  (λ l lh r rh. andTruth lh rh)
+  (λ l lh r rh. orTruth lh rh)
+  (λ l lh r rh. orTruth (negTruth lh) rh)
+  c
+
+data SameTruth (left : Truth) : Truth → Type 0 where
+  agrees : SameTruth left left
+
+-- Actual checked source witness, consumed by the Lean example.
+andSelf : (t : Truth) → SameTruth (andTruth t t) t
+andSelf = λ t. elim Truth {0} (λ k. SameTruth (andTruth k k) k)
+  agrees agrees t
