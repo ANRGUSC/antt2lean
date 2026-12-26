@@ -1,0 +1,11 @@
+from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
+from std.Bool use Bool, cond, false, not, true
+from native.Bool use eqb, ltb, leb
+from std.Path use ◌≡◌
+from std.Logic use ◌↔◌
+
+abbrev pub clamp_domain : ℕ → ℕ → Type 0
+clamp_domain x limit = (0 < limit)
+
+abbrev pub clamp_relation : ℕ → ℕ → ℕ → Type 0
+clamp_relation result x limit = ((result ≤ limit) × (((result ≡ x) ↔ (x ≤ limit)) × ((result ≡ limit) ↔ (limit ≤ x))))

@@ -1,0 +1,49 @@
+from Bindings {0} use clamp as item_clamp
+from RattleDescriptions.Calls use ThisCall, panic
+from RattleDescriptions.Callable {0} use Regions, Stated
+from RattleGenerated.Source.Generics {0} use choose, function_of
+from RattleGenerated.Source.Functions {0} use callable_of
+from RattleGenerated.Source.Types {0} use Context, bool, unsigned
+from RattleLanguage.Syntax use u32
+from std.List use [], ◌∷◌
+from RattleOwnership.Model use Model, left_of, right_of, number_of, number as scalar, pair, nil
+from RattleOwnership.Formula.Forms {0} use Never, Trivial
+
+from std.Path use refl, ◌≡◌
+from std.Logic use ◌↔◌
+from std.Bool use Bool, true
+from Prim.Native.Nat use ℕ
+from native.Bool use eqb
+from bridge use clamp_domain, clamp_relation
+abbrev pub clamp_stated : Context → Regions → Stated
+clamp_stated ctx regions = (callable_of ctx (function_of (choose ctx item_clamp tt)) 0).stated (regions, tt)
+
+pub clamp_domain_header : (ctx : Context) (regions : Regions) (call : ThisCall) (args : Model) →
+  (clamp_stated ctx regions).Requires call args ↔ clamp_domain (number_of (left_of args)) (number_of (left_of (right_of args)))
+clamp_domain_header ctx regions call args = (λ p. p.lower, λ q. record { lower = q })
+
+pub clamp_relation_header : (ctx : Context) (regions : Regions) (call : ThisCall) (args : Model) (ret : Model) →
+  (clamp_stated ctx regions).Ensures call args ret ↔ clamp_relation (number_of ret) (number_of (left_of args)) (number_of (left_of (right_of args)))
+clamp_relation_header ctx regions call args ret = (λ p. p.lower, λ q. record { lower = q })
+
+
+-- Explicit ABI-shaped scalar data: parameters in source order, result separate.
+pub clamp_signature : (ctx : Context) →
+    ((function_of (choose ctx item_clamp tt)).signature.parameters ≡ [ unsigned u32, unsigned u32 ]) ×
+    ((function_of (choose ctx item_clamp tt)).signature.result ≡ unsigned u32)
+clamp_signature ctx = (refl, refl)
+
+pub clamp_domain_packed : (ctx : Context) (regions : Regions) (call : ThisCall) (x limit : ℕ) →
+  (clamp_stated ctx regions).Requires call (pair (scalar x) (pair (scalar limit) nil)) ↔ clamp_domain x limit
+clamp_domain_packed ctx regions call x limit =
+  clamp_domain_header ctx regions call (pair (scalar x) (pair (scalar limit) nil))
+
+pub clamp_relation_packed : (ctx : Context) (regions : Regions) (call : ThisCall) (x limit v : ℕ) →
+  (clamp_stated ctx regions).Ensures call (pair (scalar x) (pair (scalar limit) nil)) (scalar v) ↔ clamp_relation v x limit
+clamp_relation_packed ctx regions call x limit v =
+  clamp_relation_header ctx regions call (pair (scalar x) (pair (scalar limit) nil)) (scalar v)
+
+pub clamp_effects : (ctx : Context) (regions : Regions) (call : ThisCall) (args : Model) →
+    ((clamp_stated ctx regions).IsTotal call args ≡ Trivial) ×
+    ((clamp_stated ctx regions).Allows call args panic ≡ Never)
+clamp_effects ctx regions call args = (refl, refl)

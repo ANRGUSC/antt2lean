@@ -1,0 +1,60 @@
+Local annotated clamp replay — 2026-12-23
+Fresh source bytes and compiler header proofs. CI independently reruns this.
+
+Versions:
+rustc 1.99.0-nightly (d453bdd8f 2026-08-14)
+Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+
+Source SHA256 92ee72bfcb6f537005da025cbf5459c2b73e7549d8a28afc2f775a1572c2cc49
+Expected compiler MIR SHA256 cac7a2c0fa96f4a4d094069ed2ba8cfa80e3e508b6fdc7a2868882d967918002
+Expected function ID 723838bb93a7f5b5
+Header module SHA256 c3ecf2426d1937018ade77eb720f5309ff017c5385c5545c9f05413107588ec2
+
+Compiler host:
+Accepted 1 headers and projection proofs
+
+AnTT dual-kernel statement audits (selected exact lines):
+kernel: new
+"cache": 346 modules checked; not checked: 0 files with statements alone, 0 second files with the same items; not read: 0 other files
+kernel: proved
+"cache": 346 modules checked; not checked: 0 files with statements alone, 0 second files with the same items; not read: 0 other files
+checked: 14424 items
+native extensions enabled: nat, char, string; items that took an answer from native code: 4104
+-- content hash of the statement of "Results.clamp_domain_header": 3d5ef54373bab9de8ee8a5b77fcd7ba9faaa52da286a27dda6f3893e35b48fe3; 0 level parameters
+-- it rests on 518 other items; items that took an answer from native code: 164; axioms: none
+-- content hash of the statement of "Results.clamp_relation_header": 856302880bc0e77a1d0dc90fcb75728c6f7ee5a4bda9ef7926373ea0681bca0c; 0 level parameters
+-- it rests on 518 other items; items that took an answer from native code: 164; axioms: none
+-- content hash of the statement of "Results.clamp_domain_packed": 2ace33f8ce6fe2be4cde8962c0e9c3d8c116f159d7cc1f79f373e525156f0722; 0 level parameters
+-- it rests on 521 other items; items that took an answer from native code: 166; axioms: none
+-- content hash of the statement of "Results.clamp_relation_packed": 247e791ebf5cded29906d5f53bbbe62e8c51341c4c8fafc6b6895bc8ad70f10f; 0 level parameters
+-- it rests on 521 other items; items that took an answer from native code: 166; axioms: none
+-- content hash of the statement of "Results.clamp_signature": d6af5a7877caa0397f3429f92d8142a072f3fb0634042235761fdb08777e2163; 0 level parameters
+-- it rests on 516 other items; items that took an answer from native code: 162; axioms: none
+-- content hash of the statement of "Results.clamp_effects": 4cc531f6b07001e7d022d92704eaa5a7fa72f18aafd1199f5e77bd2780035ccc; 0 level parameters
+-- it rests on 518 other items; items that took an answer from native code: 163; axioms: none
+passed
+
+Scalar export (the full library contains unrelated built-in axioms; selected 7-item closure is assumption-free):
+antt-export: items.bin: 1796 items, 1249282 bytes; the kernel's trust report is NOT clean
+
+Lean predicate and original-clause audits:
+'Bridge.clamp_domain_agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bridge.clamp_relation_agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CompilerElaborated.pre_iff' does not depend on any axioms
+'CompilerElaborated.post_iff' does not depend on any axioms
+'CompilerElaborated.post_characterizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CompilerElaborated.clamp_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+Changed compiler header control (expected failure):
+4294967295: in `Results`: expected type `0 < number_of (left_of (right_of args))`, but this has type `1 < number_of (left_of (right_of args))`
+  `omega` may prove what is wanted; `omega h` also reads a term `h`
+  both types are shown computed, as a hole's goal is
+  `right_of args` computes no further: `right_of` matches on `args`
+  (to paste this, add: from Prim.Native.Nat use ◌<◌)
+
+Independent valid changed scalar export:
+antt-export: items.bin: 1796 items, 1249323 bytes; the kernel's trust report is NOT clean
+kernel/export hash mismatch: bridge.clamp_relation
+
+Final replay message:
+6 compiler-header statements, 7 exact export items, 2 Lean predicate equivalences, 4 original-clause laws, 2 negative controls passed for exact annotated clamp
