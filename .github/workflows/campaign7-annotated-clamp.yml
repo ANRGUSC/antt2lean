@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['campaign7/annotated-clamp/**', '.github/workflows/campaign7-annotated-clamp.yml', 'campaign6/elaborated-contracts/replay.py', 'antt2lean/**']
   push:
-    branches: [main, 'campaign7/annotated-clamp']
+    branches: [main, multi-agent]
     paths: ['campaign7/annotated-clamp/**', '.github/workflows/campaign7-annotated-clamp.yml', 'campaign6/elaborated-contracts/replay.py', 'antt2lean/**']
   workflow_dispatch:
 permissions:
