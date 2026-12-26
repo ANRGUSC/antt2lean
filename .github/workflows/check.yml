@@ -1,7 +1,7 @@
 name: Cross-check
 on:
   push:
-    branches: [main]
+    branches: [main, multi-agent]
     paths: ['.github/workflows/check.yml', 'antt2lean/**', 'tests/**', 'examples/**', 'bench/**', 'lean-toolchain', 'pyproject.toml']
   pull_request:
   workflow_dispatch:
