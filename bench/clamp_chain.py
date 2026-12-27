@@ -8,7 +8,7 @@ See docs/clamp-chain.md for the original proof runs and trust boundaries.
 from hashlib import sha256
 import json
 from pathlib import Path
-import sys
+import argparse
 
 EVIDENCE = Path(__file__).resolve().parents[1] / "campaign7/annotated-clamp/evidence"
 REPLAY = "38fe25cf52c0f42df89b4c3e613ef332af668ce019f2c5a4222cc52be5f5c3a8"
@@ -77,5 +77,40 @@ def report(rv32, root=EVIDENCE):
     }
 
 
+ARM_ELF = "b42addd8df9df5285733bf6dfd46636f7be8a6471e0ad557f40899c2063dbf32"
+CROSS = "16065ea2649bff99a827c90b0be4f901902e07246ddcd96763bb77d70c0105a7"
+
+
+def paired_report(rv32, output):
+    """Compare the files left by a joint replay. No proof status is inferred."""
+    data = report(rv32)
+    identity = json.loads(checked(rv32 / "identity.json", IDENTITY))
+    for filename, digest in (
+        ("HeaderContracts.lean", data["shared"]["contract"]["lean_module_sha256"]),
+        ("JointClamp.lean", JOINT),
+        ("CrossClamp.lean", CROSS),
+        ("clamp.rtb", data["shared"]["mir_sha256"]),
+        ("clamp.rs", identity["rust_sha256"]),
+        ("clamp.elf", identity["elf_sha256"]),
+        ("arm.elf", ARM_ELF),
+    ):
+        checked(output / filename, digest)
+    backends = data["binary_backends"]
+    backends["RV32IM"]["matched_elf_sha256"] = identity["elf_sha256"]
+    backends["AArch64"] = {"matched_elf_sha256": ARM_ELF}
+    data["joint_source"] = {
+        "sha256": CROSS,
+        "theorem": "Campaign7.Clamp.Joint.cross_backend",
+        "proof_checked_by_this_command": False,
+    }
+    return data
+
+
 if __name__ == "__main__":
-    print(json.dumps(report(Path(sys.argv[1])), indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("rv32", type=Path)
+    parser.add_argument("--paired-output", type=Path, help="joint replay directory")
+    args = parser.parse_args()
+    result = (report(args.rv32) if args.paired_output is None
+              else paired_report(args.rv32, args.paired_output))
+    print(json.dumps(result, indent=2))

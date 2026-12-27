@@ -41,3 +41,38 @@ class Chain(unittest.TestCase):
             (root / "identity.json").write_text("{}")
             with self.assertRaisesRegex(ValueError, "identity.json"):
                 chain.report(root)
+
+    def test_paired_input_checks(self):
+        from unittest.mock import patch
+        from hashlib import sha256
+        import json
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            spec = chain.specification(chain.EVIDENCE)
+
+            def put(name):
+                data = name.encode()
+                (root / name).write_bytes(data)
+                return sha256(data).hexdigest()
+
+            spec["header_module_sha256"] = put("HeaderContracts.lean")
+            spec["expected_mir_sha256"] = put("clamp.rtb")
+            identity = chain.shared_fields(spec)
+            identity.update(toolchain={"rattle": spec["rattle"]}, theorem="fixture",
+                            rust_sha256=put("clamp.rs"), elf_sha256=put("clamp.elf"))
+            snapshot = json.dumps(identity).encode()
+            (root / "identity.json").write_bytes(snapshot)
+            with patch.multiple(chain, IDENTITY=sha256(snapshot).hexdigest(),
+                                ARM_ELF=put("arm.elf"), JOINT=put("JointClamp.lean"),
+                                CROSS=put("CrossClamp.lean")), patch.object(
+                    chain, "report", side_effect=lambda _: {
+                        "shared": chain.shared_fields(spec),
+                        "binary_backends": {"RV32IM": {}}}):
+                result = chain.paired_report(root, root)
+                self.assertFalse(result["joint_source"]["proof_checked_by_this_command"])
+                for path in root.iterdir():
+                    data = path.read_bytes()
+                    path.write_bytes(data + b"!")
+                    with self.subTest(path=path), self.assertRaises(ValueError):
+                        chain.paired_report(root, root)
+                    path.write_bytes(data)
