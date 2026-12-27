@@ -10,6 +10,28 @@ and theorems proved in Lean. A Lean proof certifies its emitted statement.
 The interpretation of AnTT in Lean remains a separate proof obligation.
 Unsupported cubical constructions must stay visible in coverage reports.
 
+## Trust Boundary & Known Limitations
+
+Start with a checked AnTT export. The [reader](antt2lean/export.py) checks
+framing, references and message digests. These checks detect damage. They
+cannot authenticate the exporter or establish that names, admissions,
+dependency lists and interface/body pairings describe the intended program.
+
+The [translator](antt2lean/translate.py) chooses the Lean statement, its
+dependencies and any interpretation. Lean independently checks the emitted
+terms against their Lean types. A mistranslated statement can still have a
+valid Lean proof. For example, a set-level equality interpretation does not
+by itself recover cubical path semantics. Check which dependencies were
+interpreted and whether a proof was replaced before claiming original replay.
+
+The [screen](antt2lean/check.py) requests axiom reports for candidate names
+and additional audit targets. It removes candidates with errors, missing
+reports or dependencies beyond `propext`, `Classical.choice` and `Quot.sound`,
+then reruns Lean on survivors until the selection stabilizes. This relies on
+the selected Lean installation, the audit target list and diagnostic parsing.
+A decoded term can still be out of scope or outside the supported fragment.
+Count those rejections separately from Lean failures.
+
 ## Compositional contract verification (Campaign 5)
 
 The [contract bridge](campaign5/contract-bridge/README.md) checks a dependency-closed original AnTT clause evaluator and its proof witness with both pinned AnTT kernels, then replays nine original declarations and 12 computation laws in Lean without replacement proofs. A reusable reflection theorem covers arbitrary finite propositional formulas under explicitly established atom correspondence. A changed connective is independently rejected.
