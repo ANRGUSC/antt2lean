@@ -29,6 +29,9 @@ def app(f, *xs):
 
 
 NATS = ("Prim.Native.Nat", "std.Nat")
+NATIVE_NAT = "Prim.Native.Nat.ℕ"
+# Pin the checked, parameter-free zero/suc declaration used by tag 52.
+NATIVE_NAT_DIGEST = "3d6b536efdf4e889b38bf2f337b1f098efb78ef4567b7ef98a91aaba058f174e"
 BOOL = "std.Bool"
 LIST = "std.List.Defs"
 OPTION = "std.Option"
@@ -473,6 +476,7 @@ class Renderer:
     def __init__(self, known=(), kernel_only=(), original_names=()):
         self.original_names = frozenset(original_names)
         self.known = set(known)
+        self.native_nat_dependency = False
         self.local_data = set()
         self.quotient_truncation = False
         self.lifted_paths = False
@@ -946,6 +950,14 @@ class Renderer:
             ext, payload = h.value
             if ext == "nat" and len(payload) <= 256 and not payload.endswith(b"\x00"):
                 f = f"({int.from_bytes(payload,'little')} : Nat)"
+                if NATIVE_NAT in self.original_names:
+                    if NATIVE_NAT not in self.known or not self.native_nat_dependency:
+                        raise Unsupported("original native natural constructors unavailable")
+                    nat = ident(NATIVE_NAT)
+                    zero = nat + "." + ident("Prim.Native.Nat.zero")
+                    suc = nat + "." + ident("Prim.Native.Nat.suc")
+                    f = (f"(Nat.rec (motive := fun _ : Nat => {nat}) {zero} "
+                         f"(fun (_ : Nat) (n : {nat}) => {suc} n) {f})")
             elif ext in ("char", "string") and len(payload) <= 65536:
                 try:
                     letters = payload.decode("utf-8", errors="strict")
@@ -1393,8 +1405,16 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False,
     seals = {}
     kernel_only = set()
     fallback = {}
+    nat = e.items.get(NATIVE_NAT) if NATIVE_NAT in original_names else None
+    canonical_nat = (nat is not None and nat.kind == 2 and nat.admission == 1
+                     and nat.digests() == [NATIVE_NAT_DIGEST])
+    nat_closure = {NATIVE_NAT} if canonical_nat else set()
     for name in names:
         item = e.items[name]
+        # Keep the new constructor references inside the audited source dependencies.
+        native_nat_dependency = bool(nat_closure) and not nat_closure.isdisjoint(item.mentions)
+        if native_nat_dependency:
+            nat_closure.add(name)
         result = dict(name=name, digests=item.digests(), status="unsupported")
         results.append(result)
         try:
@@ -1420,6 +1440,7 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False,
                 lname = ident(name)
                 kind = "inductive" if item.kind == 2 else "structure"
                 data_renderer = Renderer(known, kernel_only, original_names)
+                data_renderer.native_nat_dependency = native_nat_dependency
                 data_renderer.coercion_source = e.items.get("Prim.coerced")
                 data_renderer.quotient_truncation = quotient_truncation
                 data_renderer.lifted_paths = lifted_paths
@@ -1541,6 +1562,7 @@ def _candidates(e, names, reprove, original_names, *, quotient_truncation=False,
                 return t
 
             r = Renderer(known, kernel_only, original_names)
+            r.native_nat_dependency = native_nat_dependency
             r.quotient_truncation = quotient_truncation
             r.lifted_paths = lifted_paths
             r.local_eliminators = eliminators
