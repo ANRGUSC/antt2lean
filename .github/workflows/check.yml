@@ -1,17 +1,11 @@
-name: Cross-check
+name: Cross-check timing pair
 on:
   push:
-    branches: [main, multi-agent]
-    paths: ['.github/workflows/check.yml', 'antt2lean/**', 'tests/**', 'examples/**', 'bench/**', 'lean-toolchain', 'pyproject.toml']
-  pull_request:
-  workflow_dispatch:
+    branches: [ci/fast-timing-pair]
 permissions:
   contents: read
-concurrency:
-  group: checks-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
-  lean:
+  serial:
     runs-on: ubuntu-latest
     timeout-minutes: 65
     steps:
@@ -50,7 +44,7 @@ jobs:
         run: upstream/antt/target/release/antt-export --natives -o rattle-lists.bin upstream/rattle/compiler/base/lists/src
       - uses: actions/upload-artifact@v4
         with:
-          name: pinned-upstream-exports
+          name: serial-pinned-upstream-exports
           retention-days: 7
           path: |
             native.bin
@@ -87,7 +81,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: rattle-original-proofs
+          name: serial-rattle-original-proofs
           path: build/rattle-lists
       - name: Check the demonstration with both kernels and Lean
         run: |
@@ -102,28 +96,28 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: std-nat-originals
+          name: serial-std-nat-originals
           path: build/std-nat
       - name: Reconstruct sealing equations and verify ownership for both cohorts
         run: python3 -m bench.seal_closure native.bin build/std-nat rattle-lists.bin build/rattle-lists build/seals
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dependency-certificates
+          name: serial-dependency-certificates
           path: build/seals
       - name: Check every arithmetic target in the explicit set model
         run: python3 -m bench.std_nat_quotient native.bin build/std-nat-quotient
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: arithmetic-set-model
+          name: serial-arithmetic-set-model
           path: build/std-nat-quotient
       - name: Measure frozen NatType consumers with checked dependencies
         run: python3 -m bench.native_nat_type native.bin build/native-nat-type
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: native-nat-type-originals
+          name: serial-native-nat-type-originals
           path: build/native-nat-type
       - name: Verify the twelve native fields under the graph interpretation
         run: python3 -m bench.native_nat_over native.bin build/native-nat-over
@@ -138,7 +132,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: census
+          name: serial-census
           path: |
             build/census
             build/joint
@@ -152,5 +146,151 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:
-          name: full-set-interpretation
+          name: serial-full-set-interpretation
+          path: build/joint-model
+
+  overlap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: anthropics/rattle
+          ref: 3237c1496bb7566637d2bacf51c67d8c984d4e56
+          path: upstream
+      - name: Install Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        id: tools
+        with:
+          key: antt-linux-x64-3237c1496bb7566637d2bacf51c67d8c984d4e56-v1
+          path: |
+            upstream/antt/target/release/antt
+            upstream/antt/target/release/antt-core
+            upstream/antt/target/release/antt-export
+      - name: Build AnTT
+        if: steps.tools.outputs.cache-hit != 'true'
+        working-directory: upstream/antt
+        env:
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: "1"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "64"
+        run: |
+          cargo build --locked -j 2 --release -p antt-export -p antt -p antt-core \
+            --config 'profile.release.package.antt-elab.codegen-units=256' \
+            --config 'profile.release.package.antt-elab.opt-level=0'
+      - name: Export native library and dependencies
+        run: upstream/antt/target/release/antt-export --natives -o native.bin upstream/antt/lib/native/src
+      - name: Export original Rattle compiler list cases
+        run: upstream/antt/target/release/antt-export --natives -o rattle-lists.bin upstream/rattle/compiler/base/lists/src
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overlap-pinned-upstream-exports
+          retention-days: 7
+          path: |
+            native.bin
+            rattle-lists.bin
+      - name: Check all tests with Lean and both built kernels
+        run: |
+          lean --version
+          ANTT_ROOT="$PWD/upstream/antt" python3 -m unittest discover -s tests -v
+      - name: Check the complete original subtraction proof and replay its evidence
+        run: |
+          python3 -m antt2lean native.bin --name std.Nat.sub-le --original-closure --out build/sub
+          python3 -m antt2lean native.bin --name std.Nat.sub-le --original-closure --verify build/sub
+          python3 -m bench.original_sub build/sub/report.json
+      - name: Replay typed native text through a clean wheel install
+        run: |
+          export ELAN_TOOLCHAIN="$(cat lean-toolchain)"
+          upstream/antt/target/release/antt-export --natives -o "$RUNNER_TEMP/native-text.bin" upstream/antt/lib/native-text/src
+          python3 -m pip wheel --disable-pip-version-check --no-deps -w "$RUNNER_TEMP/antt-wheel" .
+          python3 -m venv "$RUNNER_TEMP/antt-venv"
+          "$RUNNER_TEMP/antt-venv/bin/python" -m pip install --no-index --no-deps "$RUNNER_TEMP"/antt-wheel/*.whl
+          export ANTT_ROOT="$PWD/upstream/antt"
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/antt-venv/bin/antt2lean-demo" --both
+          lean build/frames/FrameProof.lean
+          "$RUNNER_TEMP/antt-venv/bin/antt2lean" native-text.bin --prefix text.TextExamples. \
+            --with-dependencies --no-reprove --out accepted-text
+          lean accepted-text/Translated.lean
+      - name: Replay the 96 original RattleLists declarations without reproof
+        run: |
+          python3 -m antt2lean rattle-lists.bin --prefix RattleLists. \
+            --with-dependencies --no-reprove --timeout 600 --out build/rattle-lists
+          lean -j2 -s 32768 build/rattle-lists/Translated.lean
+          python3 -m bench.rattle_lists_gate build/rattle-lists/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: overlap-rattle-original-proofs
+          path: build/rattle-lists
+      - name: Check the demonstration with both kernels and Lean
+        run: |
+          export ANTT_ROOT="$PWD/upstream/antt"
+          python3 -m antt2lean examples/Structures.antt --both
+          lean build/Translated.lean
+          python3 -m antt2lean examples/PacketLabel.antt --native-extension string \
+            --both --no-reprove --out build/packet-label
+          lean build/packet-label/Translated.lean
+      - name: Check original terms and complete dependencies for every direct std.Nat declaration
+        run: python3 -m bench.std_nat_original native.bin build/std-nat
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: overlap-std-nat-originals
+          path: build/std-nat
+      - name: Reconstruct sealing equations and verify ownership for both cohorts
+        run: python3 -m bench.seal_closure native.bin build/std-nat rattle-lists.bin build/rattle-lists build/seals
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: overlap-dependency-certificates
+          path: build/seals
+      - name: Check every arithmetic target in the explicit set model
+        run: python3 -m bench.std_nat_quotient native.bin build/std-nat-quotient
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: overlap-arithmetic-set-model
+          path: build/std-nat-quotient
+      - name: Measure frozen NatType consumers with checked dependencies
+        run: python3 -m bench.native_nat_type native.bin build/native-nat-type
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: overlap-native-nat-type-originals
+          path: build/native-nat-type
+      - name: Verify the twelve native fields under the graph interpretation
+        run: python3 -m bench.native_nat_over native.bin build/native-nat-over
+      # Independent inputs and output trees. Join before joint certification.
+      - parallel:
+          - name: Measure all exported namespaces
+            run: python3 -m bench.census native.bin build/census
+          - name: Replay upstream independent fixtures
+            run: python3 -m bench.upstream upstream/antt build/upstream-fixtures
+      - name: Check all 3654 targets together without replacement proofs
+        run: python3 -m bench.closure_census native.bin build/joint
+      - name: Certify opened equations over the entire joint graph
+        run: python3 -m bench.seal_census native.bin build/joint build/joint-seals
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: overlap-census
+          path: |
+            build/census
+            build/joint
+            build/joint-seals
+            build/native-nat-over
+            build/sub
+            build/upstream-fixtures
+      - name: Check the full optional set interpretation
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 -m bench.set_census native.bin build/joint-model
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: overlap-full-set-interpretation
           path: build/joint-model
